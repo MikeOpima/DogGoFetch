@@ -2,183 +2,44 @@ package org.example.doggofetch;
 
 import javafx.application.Application;
 import javafx.scene.Scene;
-import javafx.scene.control.*;
 import javafx.scene.control.Button;
+import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import javafx.stage.Stage;
 import org.example.doggofetch.database.Database;
-import org.example.doggofetch.tabs.*;
-import org.example.doggofetch.tabs.product.AddProductTab;
-import org.example.doggofetch.tabs.product.RemoveProductTab;
-
-import java.io.*;
-import java.util.ArrayList;
-import java.io.IOException;
-
-import static org.example.doggofetch.UserCheck.isUserLoggedIn;
-
 
 /**
  * HelloApplication
  * checks for config settings - displays landing page
- * Kat Koeller
- * Feb 2026
- **/
-
+ * Kat Koeller - Feb 2026
+ * Nov 2026 - first-run flow rewritten (C10): Test really tests the connection, Connect saves
+ * config.txt once, sample data is only loaded into an empty database, and the app goes to the
+ * login screen instead of straight into the main window.
+ */
 public class HelloApplication extends Application {
 
+    private BorderPane root;
+
     @Override
-    public void start(Stage stage) throws IOException {
+    public void start(Stage stage) {
+        root = new BorderPane();
 
-        BorderPane root = new BorderPane();
-
-        // TABS located in indexPane Class
-
-        BorderPane configCheck = new BorderPane();
-        VBox instructionsVb = new VBox();
-        Text instructions = new Text("Missing Config Doc \n \n");
-        Text dbName = new Text("Enter in NAME: ");
-        TextField dbNameTf = new TextField();
-        Text dbUser = new Text("Enter in USER: ");
-        TextField dbUserTf = new TextField();
-        Text dbPass = new Text("Enter in PASS: ");
-        PasswordField dbPassTf = new PasswordField();
-        Button test = new Button(" test connection ");
-        Button connect = new Button(" connect ");
-        instructionsVb.getChildren().addAll(
-                instructions, dbName, dbNameTf, dbUser, dbUserTf,
-                dbPass, dbPassTf, test, connect);
-
-        configCheck.setCenter(instructionsVb);
-        // end configCheck pane form
-
-        ///  add in db config.txt check with scene switches //
-        ArrayList<String> dbArray = new ArrayList<String>();
-        File dbConfig = new File("config.txt");
-
-        // check for config file
-        try {
-            if (!dbConfig.isFile()) {
-                // if no config --- configCheck pane
-
-                root.setCenter(configCheck);
-
-
-                // on test
-                test.setOnMouseClicked( e->{
-                    try{
-                        // add to array
-                        dbArray.add(dbNameTf.getText() + "\n" +
-                                dbUserTf.getText() + "\n" +
-                                dbPassTf.getText() + "\n");
-
-                        BufferedWriter out = new BufferedWriter(new FileWriter("config.txt"));
-                        out.close();
-
-                        System.out.println("Wrote to File");
-
-                        Text testMessage = new Text("Connection Created");
-                        root.setBottom(testMessage);
-
-                    }catch (Exception ex){
-                        ex.printStackTrace();
-                        Text testMessage = new Text("Connection Error try again");
-                        root.setBottom(testMessage);
-                    }
-
-                    try {
-                        PrintWriter out = new PrintWriter( new BufferedWriter
-                                (new FileWriter("config.txt", true)));
-
-                        for(String str : dbArray) {
-                            out.write(str + "\n");
-                        }
-
-                        out.close();
-
-                        Database db = Database.getInstance();
-
-                    } catch (Exception ex) {
-                        ex.printStackTrace();
-                    }
-
-                }); /// end test action
-
-                // create connection
-                connect.setOnMouseClicked( e->{
-                    try{
-                        // add to array
-                        dbArray.add(dbNameTf.getText() + "\n" +
-                                dbUserTf.getText() + "\n" +
-                                dbPassTf.getText() + "\n");
-
-                        BufferedWriter out = new BufferedWriter(new FileWriter("config.txt"));
-                        out.close();
-
-                        System.out.println("Created Connection");
-                        Text testMessage = new Text("Connection Created");
-                        root.setBottom(testMessage);
-
-                    }catch (Exception ex){
-                        ex.printStackTrace();
-                        Text testMessage = new Text("Connection Error try again");
-                        root.setBottom(testMessage);
-                    }
-
-                    try {
-                        PrintWriter out = new PrintWriter( new BufferedWriter
-                                (new FileWriter("config.txt", true)));
-
-                        for(String str : dbArray) {
-                            out.write(str + "\n");
-                        }
-
-                        out.close();
-
-                        // clear the form
-                        dbNameTf.clear();
-                        dbUserTf.clear();
-                        dbPassTf.clear();
-
-                        Database db = Database.getInstance();
-
-                        ConfigAddSampleData.getInstance();
-
-                        root.setCenter(new IndexPane());
-
-
-
-                    } catch (Exception ex) {
-                        ex.printStackTrace();
-                        System.out.println("db connection error");
-                    }
-//                    root.setCenter(IndexPane.getInstance());
-
-                }); /// end connect action
-
-
-            } else {
-
-                root.setCenter(new IndexPane());
-
-//                 user login check
-            if(!isUserLoggedIn()) {
-                System.out.println("display login panel");
+        if (Database.configExists()) {
+            try {
+                Database.getInstance();
+                ConfigAddSampleData.seedIfEmpty();
                 root.setCenter(UserCheck.getInstance());
-            }else {
-                System.out.println("display index panel");
-                root.setCenter(IndexPane.getInstance());
-                }
-
-
+            } catch (RuntimeException ex) {
+                ex.printStackTrace();
+                root.setCenter(buildConfigForm("Saved database settings did not connect: " + ex.getMessage()
+                        + "\nEnter them again."));
             }
-        } catch (Exception e) {
-            e.printStackTrace();
+        } else {
+            root.setCenter(buildConfigForm("Missing Config Doc - enter your database details."));
         }
 
         Scene scene = new Scene(root, 1000, 800);
@@ -186,6 +47,50 @@ public class HelloApplication extends Application {
         stage.setScene(scene);
         stage.setTitle("Dog Go Fetch");
         stage.show();
+    }
 
-    }// end main
-} // end hello app
+    private VBox buildConfigForm(String heading) {
+        VBox form = new VBox(6);
+        Text instructions = new Text(heading + "\n\n");
+        Text dbName = new Text("Database NAME: ");
+        TextField dbNameTf = new TextField();
+        Text dbUser = new Text("Database USER: ");
+        TextField dbUserTf = new TextField();
+        Text dbPass = new Text("Database PASS: ");
+        PasswordField dbPassTf = new PasswordField();
+        Button test = new Button(" Test Connection ");
+        Button connect = new Button(" Connect ");
+        Text status = new Text("");
+
+        form.getChildren().addAll(instructions, dbName, dbNameTf, dbUser, dbUserTf,
+                dbPass, dbPassTf, new HBox(10, test, connect), status);
+
+        test.setOnAction(e -> {
+            try {
+                Database.testConnection(dbNameTf.getText().trim(), dbUserTf.getText().trim(), dbPassTf.getText());
+                status.setText("Connection successful. Click Connect to save and continue.");
+            } catch (Exception ex) {
+                status.setText("Connection failed: " + ex.getMessage());
+            }
+        });
+
+        connect.setOnAction(e -> {
+            String name = dbNameTf.getText().trim();
+            String user = dbUserTf.getText().trim();
+            String pass = dbPassTf.getText();
+            try {
+                Database.testConnection(name, user, pass);
+                Database.saveConfig(name, user, pass);
+                Database.getInstance();
+                ConfigAddSampleData.seedIfEmpty();
+                dbPassTf.clear();
+                root.setCenter(UserCheck.getInstance());
+            } catch (Exception ex) {
+                ex.printStackTrace();
+                status.setText("Could not connect: " + ex.getMessage());
+            }
+        });
+
+        return form;
+    }
+}
