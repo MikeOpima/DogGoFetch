@@ -15,5 +15,5 @@ public interface UserDAO {
     public User getUser (int id);
     public void createUser(User user);
     public void updateUser(User user);
-    public void deleteUser(int id);
+    public boolean deleteUser(int id);
 }

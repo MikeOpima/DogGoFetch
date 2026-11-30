@@ -1,60 +1,70 @@
 package org.example.doggofetch.tables;
 
 import org.example.doggofetch.dao.InventoryDAO;
-import org.example.doggofetch.database.DBConst;
 import org.example.doggofetch.database.Database;
 import org.example.doggofetch.pojo.Inventory;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.sql.Statement;
+import java.sql.SQLException;
 import java.util.ArrayList;
 
+import static org.example.doggofetch.database.DBConst.*;
+
+/**
+ * InventoryTable
+ * Nov 2026 - queried the CREATE statement instead of the table name (C8); parameterized
+ */
 public class InventoryTable implements InventoryDAO {
-    Database db = Database.getInstance();
-    ArrayList<Inventory> inventory;
+    private static InventoryTable instance;
+
+    public static InventoryTable getInstance() {
+        if (instance == null) {
+            instance = new InventoryTable();
+        }
+        return instance;
+    }
+
+    private Connection conn() {
+        return Database.getInstance().getConnection();
+    }
+
+    private static Inventory map(ResultSet rs) throws SQLException {
+        return new Inventory(
+                rs.getInt(INVENTORY_COLUMN_ID),
+                rs.getInt(INVENTORY_COLUMN_QUANTITY),
+                rs.getString(INVENTORY_COLUMN_NAME),
+                rs.getString(INVENTORY_COLUMN_DESCRIPTION),
+                rs.getString(INVENTORY_COLUMN_LOCATION));
+    }
+
     @Override
     public ArrayList<Inventory> getAllInventory() {
-        String query = "SELECT * FROM " + DBConst.CREATE_TABLE_INVENTORY;
-        inventory = new ArrayList<>();
-        try{
-            Statement getInventory = db.getConnection().createStatement();
-            ResultSet data = getInventory.executeQuery(query);
-            while(data.next()){
-                inventory.add(new Inventory(
-                        data.getInt(DBConst.INVENTORY_COLUMN_ID),
-                        data.getInt(DBConst.INVENTORY_COLUMN_QUANTITY),
-                        data.getString(DBConst.INVENTORY_COLUMN_NAME),
-                        data.getString(DBConst.INVENTORY_COLUMN_DESCRIPTION),
-                        data.getString(DBConst.INVENTORY_COLUMN_LOCATION)
-                ));
+        ArrayList<Inventory> inventory = new ArrayList<>();
+        String sql = "SELECT * FROM " + TABLE_INVENTORY;
+        try (PreparedStatement ps = conn().prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                inventory.add(map(rs));
             }
-            return inventory;
-        }catch (Exception e){
+        } catch (SQLException e) {
             e.printStackTrace();
         }
-        return null;
+        return inventory;
     }
 
     @Override
     public Inventory getInventory(int id) {
-        String query = "SELECT * FROM "+DBConst.TABLE_INVENTORY +""+
-        " WHERE " + DBConst.INVENTORY_COLUMN_ID +" = " +id;
-        try{
-            Statement getInventory= db.getConnection().createStatement();
-            ResultSet data = getInventory.executeQuery(query);
-            if(data.next()){
-                return new Inventory(
-                        data.getInt(DBConst.INVENTORY_COLUMN_ID),
-                        data.getInt(DBConst.INVENTORY_COLUMN_QUANTITY),
-                        data.getString(DBConst.INVENTORY_COLUMN_NAME),
-                        data.getString(DBConst.INVENTORY_COLUMN_DESCRIPTION),
-                        data.getString(DBConst.INVENTORY_COLUMN_LOCATION)
-                );
+        String sql = "SELECT * FROM " + TABLE_INVENTORY + " WHERE " + INVENTORY_COLUMN_ID + " = ?";
+        try (PreparedStatement ps = conn().prepareStatement(sql)) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return map(rs);
             }
-        }catch(Exception e){
+        } catch (SQLException e) {
             e.printStackTrace();
         }
         return null;
     }
-
 }

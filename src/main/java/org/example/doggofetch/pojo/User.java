@@ -4,6 +4,7 @@ package org.example.doggofetch.pojo;
  * User pojo
  * April 2, 2026
  * Hania
+ * Nov 2026 - fixed constructor that never set userName (C1)
  */
 
 public class User {
@@ -14,7 +15,7 @@ public class User {
     private String password;
     private String userRole;
 
-    public User(int id, String userNameName, String firstName, String lastName, String password, String userRole) {
+    public User(int id, String userName, String firstName, String lastName, String password, String userRole) {
         this.id = id;
         this.userName = userName;
         this.firstName = firstName;
@@ -23,15 +24,8 @@ public class User {
         this.userRole = userRole;
     }
 
-    public User(String firstName, String lastName, String password, String userRole) {
-        this.userName = userName;
-        this.firstName = firstName;
-        this.lastName = lastName;
-        this.password = password;
-        this.userRole = userRole;
-    }
-
-    public User(int id, String text, int i) {
+    public User(String userName, String firstName, String lastName, String password, String userRole) {
+        this(0, userName, firstName, lastName, password, userRole);
     }
 
     public int getId() {return id;}
@@ -57,4 +51,7 @@ public class User {
     public String getUserRole() {return userRole;}
 
     public void setUserRole(String userRole) {this.userRole = userRole;}
+
+    @Override
+    public String toString() {return userName;}
 }

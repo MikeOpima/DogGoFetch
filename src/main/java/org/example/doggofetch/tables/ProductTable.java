@@ -1,167 +1,143 @@
 package org.example.doggofetch.tables;
 
-import org.example.doggofetch.database.Database;
 import org.example.doggofetch.dao.ProductDAO;
-import org.example.doggofetch.pojo.DisplayProduct;
+import org.example.doggofetch.database.Database;
 import org.example.doggofetch.pojo.Product;
 
-
+import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
 
 import static org.example.doggofetch.database.DBConst.*;
 
 /**
- * Product Table pojo Class
- * katkoe 29mar26
- * CRUD and display Product methods
+ * Product Table Class
+ * katkoe 29mar26 - CRUD and display Product methods
+ * Nov 2026 - parameterized queries (C3/C4), list initialised and getProduct returns its row (C5)
  */
 public class ProductTable implements ProductDAO {
     private static ProductTable instance;
-    Database db =  Database.getInstance();
-    ArrayList<Product> products;
 
-    @Override
-    public ArrayList<Product> getAllProducts() {
-        String query = "SELECT * FROM " + TABLE_PRODUCT;
-        try{
-            PreparedStatement getProducts = db.getConnection().prepareStatement(query);
-            ResultSet data = getProducts.executeQuery();
-            while(data.next()){
-                products.add(new Product(
-                        data.getInt(PRODUCT_COLUMN_ID),
-                        data.getString(PRODUCT_COLUMN_NAME),
-                        data.getInt(PRODUCT_COLUMN_SKU),
-                        data.getInt(PRODUCT_COLUMN_QUANTITY),
-                        data.getString(PRODUCT_COLUMN_LOCATION),
-                        data.getInt(PRODUCT_COLUMN_SUPPLIER),
-                        data.getInt(PRODUCT_COLUMN_CATEGORY)
-                ));
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-        return products;
-    } // end getAllProducts
-
-    /**
-     * getProduct
-     * return single product record on id match
-     * @param id
-     * @return
-     */
-    @Override
-    public Product getProduct(int id) {
-//        Product product = new Product();
-        String query = "SELECT * FROM " + TABLE_PRODUCT +
-                " WHERE " + PRODUCT_COLUMN_ID + " = " + id;
-        try{
-            ResultSet data = db.getConnection().createStatement().executeQuery(query);
-            if(data.next()){
-                products.add(new Product(
-                        data.getInt(PRODUCT_COLUMN_ID),
-                        data.getString(PRODUCT_COLUMN_NAME),
-                        data.getInt(PRODUCT_COLUMN_SKU),
-                        data.getInt(PRODUCT_COLUMN_QUANTITY),
-                        data.getString(PRODUCT_COLUMN_LOCATION),
-                        data.getInt(PRODUCT_COLUMN_SUPPLIER),
-                        data.getInt(PRODUCT_COLUMN_CATEGORY)
-                ));
-            }
-        }catch(Exception e){
-            e.printStackTrace();
-        }
-        return null;
-
-    } // end getProduct
-
-
-    public void updateProduct(Product product) {
-        String query = "UPDATE " + TABLE_PRODUCT + " SET " +
-                PRODUCT_COLUMN_NAME + "= " + product.getName() + ", " +
-                PRODUCT_COLUMN_SKU + "= " + product.getSku() + ", " +
-                PRODUCT_COLUMN_QUANTITY + "= " + product.getQuantity() + ", " +
-                PRODUCT_COLUMN_LOCATION + "= " + product.getLocation() + ", " +
-                PRODUCT_COLUMN_SUPPLIER + "= " + product.getSupplier() +
-                PRODUCT_COLUMN_CATEGORY + "= " + product.getCategory() +
-                "WHERE " + PRODUCT_COLUMN_ID + " = " + product.getId();
-        try {
-            Statement updateProduct = db.getConnection().createStatement();
-            System.out.println("Product" + product.getName() + "Updated");
-            updateProduct.executeUpdate(query);
-
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-    }  // end updateProduct
-
-    @Override
-    public void deleteProduct(int id) {
-        String query  = "DELETE FROM " + TABLE_PRODUCT + " WHERE " +
-                PRODUCT_COLUMN_ID + " = " + id;
-        try {
-            db.getConnection().createStatement().execute(query);
-            System.out.println("Deleted Product");
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-    } // end deleteProduct
-
-    @Override
-    /**
-     * update by Hania april26
-     */
-    public void createProduct(Product product) {
-        String query = "INSERT INTO " + TABLE_PRODUCT +
-                "(" + PRODUCT_COLUMN_NAME + ", " +
-                PRODUCT_COLUMN_SKU + ", " +
-                PRODUCT_COLUMN_QUANTITY + ", " +
-                PRODUCT_COLUMN_LOCATION + ", " +
-                PRODUCT_COLUMN_SUPPLIER + ", " +
-                PRODUCT_COLUMN_CATEGORY + ") VALUES ('" +
-                product.getName() + "', " +
-                product.getSku() + ", " +
-                product.getQuantity() + ", '" +
-                product.getLocation() + "', " +
-                product.getSupplier() + ", " +
-                product.getCategory() + ")";
-        try{
-            db.getConnection().createStatement().execute(query);
-            System.out.println("Add New Product: " + product.getName());
-        }catch (Exception e){
-            e.printStackTrace();
-            System.out.println(query);
-        }
-    } // end createProduct
-
-    @Override
-    public void getProductCount(Product product) {
-
-    }
-
-    public int getProductCount(int product) {
-        int count = -1;
-        try {
-            PreparedStatement getCount = db.getConnection()
-                    .prepareStatement("SELECT COUNT(*) as count FROM " + TABLE_PRODUCT + " WHERE "
-                            + PRODUCT_COLUMN_CATEGORY + " = '" + product + "'");
-            ResultSet data = getCount.executeQuery();
-            data.next();
-            return data.getInt("count");
-        }
-        catch(SQLException e) {
-            e.printStackTrace();
-        }
-        return count;
-    } // end get ProductCount  --- count qty of product type added
-
-    public static ProductTable getInstance(){
-        if(instance == null){
+    public static ProductTable getInstance() {
+        if (instance == null) {
             instance = new ProductTable();
         }
         return instance;
+    }
+
+    private Connection conn() {
+        return Database.getInstance().getConnection();
+    }
+
+    private static Product map(ResultSet rs) throws SQLException {
+        return new Product(
+                rs.getInt(PRODUCT_COLUMN_ID),
+                rs.getString(PRODUCT_COLUMN_NAME),
+                rs.getInt(PRODUCT_COLUMN_SKU),
+                rs.getInt(PRODUCT_COLUMN_QUANTITY),
+                rs.getString(PRODUCT_COLUMN_LOCATION),
+                rs.getInt(PRODUCT_COLUMN_SUPPLIER),
+                rs.getInt(PRODUCT_COLUMN_CATEGORY));
+    }
+
+    @Override
+    public ArrayList<Product> getAllProducts() {
+        ArrayList<Product> products = new ArrayList<>();
+        String sql = "SELECT * FROM " + TABLE_PRODUCT + " ORDER BY " + PRODUCT_COLUMN_NAME;
+        try (PreparedStatement ps = conn().prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                products.add(map(rs));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return products;
+    }
+
+    @Override
+    public Product getProduct(int id) {
+        String sql = "SELECT * FROM " + TABLE_PRODUCT + " WHERE " + PRODUCT_COLUMN_ID + " = ?";
+        try (PreparedStatement ps = conn().prepareStatement(sql)) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return map(rs);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
+    @Override
+    public void createProduct(Product product) {
+        String sql = "INSERT INTO " + TABLE_PRODUCT + " (" +
+                PRODUCT_COLUMN_NAME + ", " + PRODUCT_COLUMN_SKU + ", " + PRODUCT_COLUMN_QUANTITY + ", " +
+                PRODUCT_COLUMN_LOCATION + ", " + PRODUCT_COLUMN_SUPPLIER + ", " + PRODUCT_COLUMN_CATEGORY +
+                ") VALUES (?, ?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = conn().prepareStatement(sql)) {
+            ps.setString(1, product.getName());
+            ps.setInt(2, product.getSku());
+            ps.setInt(3, product.getQuantity());
+            ps.setString(4, product.getLocation());
+            ps.setInt(5, product.getSupplier());
+            ps.setInt(6, product.getCategory());
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    @Override
+    public void updateProduct(Product product) {
+        String sql = "UPDATE " + TABLE_PRODUCT + " SET " +
+                PRODUCT_COLUMN_NAME + " = ?, " +
+                PRODUCT_COLUMN_SKU + " = ?, " +
+                PRODUCT_COLUMN_QUANTITY + " = ?, " +
+                PRODUCT_COLUMN_LOCATION + " = ?, " +
+                PRODUCT_COLUMN_SUPPLIER + " = ?, " +
+                PRODUCT_COLUMN_CATEGORY + " = ? " +
+                "WHERE " + PRODUCT_COLUMN_ID + " = ?";
+        try (PreparedStatement ps = conn().prepareStatement(sql)) {
+            ps.setString(1, product.getName());
+            ps.setInt(2, product.getSku());
+            ps.setInt(3, product.getQuantity());
+            ps.setString(4, product.getLocation());
+            ps.setInt(5, product.getSupplier());
+            ps.setInt(6, product.getCategory());
+            ps.setInt(7, product.getId());
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    @Override
+    public boolean deleteProduct(int id) {
+        String sql = "DELETE FROM " + TABLE_PRODUCT + " WHERE " + PRODUCT_COLUMN_ID + " = ?";
+        try (PreparedStatement ps = conn().prepareStatement(sql)) {
+            ps.setInt(1, id);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false; // e.g. still referenced by another table
+        }
+    }
+
+    /** Number of products in a category (used by the pie chart). */
+    @Override
+    public int getProductCount(int categoryId) {
+        String sql = "SELECT COUNT(*) FROM " + TABLE_PRODUCT + " WHERE " + PRODUCT_COLUMN_CATEGORY + " = ?";
+        try (PreparedStatement ps = conn().prepareStatement(sql)) {
+            ps.setInt(1, categoryId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return -1;
+        }
     }
 }

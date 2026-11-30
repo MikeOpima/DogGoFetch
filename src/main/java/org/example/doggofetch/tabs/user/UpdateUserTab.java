@@ -2,121 +2,119 @@ package org.example.doggofetch.tabs.user;
 
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
-import javafx.scene.control.*;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.text.Text;
-import org.example.doggofetch.pojo.*;
-import org.example.doggofetch.tables.CategoryTable;
-import org.example.doggofetch.tables.ProductTable;
-import org.example.doggofetch.tables.SupplierTable;
+import org.example.doggofetch.pojo.User;
 import org.example.doggofetch.tables.UserTable;
-import org.example.doggofetch.tabs.product.RemoveProductTab;
-import org.example.doggofetch.tabs.product.UpdateProductTab;
-import org.example.doggofetch.tabs.supplier.SupplierTab;
-
-import java.util.ArrayList;
+import org.example.doggofetch.ui.Ui;
+import org.example.doggofetch.ui.UserTableView;
 
 /**
- * UpdateUserPane Class
- * @author Hania Charikhi
- * April 13, 2026
+ * UpdateUserTab
+ * @author Hania Charikhi - April 13, 2026
+ * Nov 2026 - now a real Tab (was a GridPane that was never shown); first name no longer
+ * overwrote the username; password left blank keeps the current one.
  */
+public class UpdateUserTab extends Tab {
+    private static UpdateUserTab instance;
 
-public class UpdateUserTab extends GridPane {
+    private final UserTableView tableView = new UserTableView();
+    private final TextField tfUserName = new TextField();
+    private final TextField tfFirst = new TextField();
+    private final TextField tfLast = new TextField();
+    private final PasswordField tfPass = new PasswordField();
+    private final ComboBox<String> comboRole = new ComboBox<>(FXCollections.observableArrayList("Staff", "Admin"));
+    private final Text status = new Text("Select a user above to edit them.");
 
-    private static  SupplierTab instance;
-    public TableView tableView;
+    private UpdateUserTab() {
+        this.setText("Update User");
+        tfPass.setPromptText("leave blank to keep");
 
-    /**
-     * Search Feature to Update Product
-     *
-     * @param arraylist
-     * @param id
-     * @return
-     */
-    public int find(ArrayList<?> arraylist, int id) {
-        ArrayList<DatabaseItem> searchList = (ArrayList<DatabaseItem>)
-                ((ArrayList<?>) arraylist);
-        for (int i = 0; i < searchList.size(); i++) {
-            if (searchList.get(i).getId() == id) {
-                return i;
+        GridPane form = new GridPane();
+        form.setPadding(new Insets(10));
+        form.setHgap(10);
+        form.setVgap(10);
+        form.add(new Text("Username: "), 0, 0);     form.add(tfUserName, 1, 0);
+        form.add(new Text("First name: "), 0, 1);   form.add(tfFirst, 1, 1);
+        form.add(new Text("Last name: "), 0, 2);    form.add(tfLast, 1, 2);
+        form.add(new Text("New password: "), 2, 0); form.add(tfPass, 3, 0);
+        form.add(new Text("Role: "), 2, 1);         form.add(comboRole, 3, 1);
+        Button save = new Button(" Update User ");
+        form.add(save, 3, 2);
+        form.add(status, 1, 3, 3, 1);
+
+        tableView.getSelectionModel().selectedItemProperty().addListener((obs, old, u) -> {
+            if (u != null) {
+                tfUserName.setText(u.getUserName());
+                tfFirst.setText(u.getFirstName());
+                tfLast.setText(u.getLastName());
+                tfPass.clear();
+                comboRole.setValue(u.getUserRole());
+                status.setText("Editing user #" + u.getId());
             }
-        }
-        return 0;
+        });
+
+        save.setOnAction(e -> {
+            User u = tableView.getSelectionModel().getSelectedItem();
+            if (u == null) {
+                status.setText("Select a user first.");
+                return;
+            }
+            String userName = tfUserName.getText().trim();
+            if (userName.isEmpty() || Ui.blank(tfFirst.getText()) || Ui.blank(tfLast.getText())
+                    || comboRole.getValue() == null) {
+                status.setText("Username, first name, last name and role are required.");
+                return;
+            }
+            UserTable table = UserTable.getInstance();
+            User existing = table.getUserByUserName(userName);
+            if (existing != null && existing.getId() != u.getId()) {
+                status.setText("That username is already taken.");
+                return;
+            }
+            int id = u.getId();
+            u.setUserName(userName);
+            u.setFirstName(tfFirst.getText().trim());
+            u.setLastName(tfLast.getText().trim());
+            u.setUserRole(comboRole.getValue());
+            if (!tfPass.getText().isEmpty()) {
+                u.setPassword(tfPass.getText()); // UserTable hashes it
+            }
+            table.updateUser(u);
+            refreshTable();
+            status.setText("Saved user #" + id + ".");
+        });
+
+        BorderPane root = new BorderPane();
+        root.setCenter(tableView);
+        root.setBottom(form);
+        this.setContent(root);
+
+        this.setOnSelectionChanged(e -> {
+            if (isSelected()) refreshTable();
+        });
     }
 
-    public UpdateUserTab(User user) {
-        TableView tableView = new TableView();
+    public void refreshTable() {
+        tableView.reload();
+        tfUserName.clear();
+        tfFirst.clear();
+        tfLast.clear();
+        tfPass.clear();
+        comboRole.getSelectionModel().clearSelection();
+        status.setText("Select a user above to edit them.");
+    }
 
-        this.setPadding(new Insets(10,10,10,10));
-        this.setVgap(10);
-        this.setHgap(10);
-        GridPane gridPane = new GridPane();
-        gridPane.setPadding(new Insets(10, 10, 10, 10));
-        gridPane.setVgap(10);
-        gridPane.setHgap(10);
-
-        User user1 = user;
-        UserTable userTable = UserTable.getInstance();
-
-
-        // user id
-        Text id = new Text("Id: ");
-        TextField tfId = new TextField();
-        tfId.setText(String.valueOf(user.getId()));
-        gridPane.add(id, 0, 0);
-        gridPane.add(tfId, 1, 0);
-
-        // username
-        Text userName = new Text("UserName: ");
-        TextField tfUn = new TextField();
-        tfUn.setText(String.valueOf(user.getUserName()));
-        gridPane.add(userName, 0, 1);
-        gridPane.add(tfUn, 1, 1);
-
-        // user first name
-        Text firstName = new Text("FirstName: ");
-        TextField tfFName = new TextField();
-        tfFName.setText(String.valueOf(user.getFirstName()));
-        gridPane.add(firstName, 0, 2);
-        gridPane.add(tfFName, 1, 2);
-
-        // user last name
-        Text lastName = new Text("LastName: ");
-        TextField tfLName = new TextField();
-        tfLName.setText(String.valueOf(user.getLastName()));
-        gridPane.add(lastName, 0, 3);
-        gridPane.add(tfLName, 1, 3);
-
-        // user password name
-        Text pass = new Text("Password: ");
-        TextField tfPass = new TextField();
-        tfPass.setText(String.valueOf(user.getPassword()));
-        gridPane.add(pass, 0, 4);
-        gridPane.add(tfPass, 1, 4);
-
-        // user userRole
-        Text role = new Text("UserRole: ");
-        TextField tfURole = new TextField();
-        tfURole.setText(String.valueOf(user.getUserRole()));
-        gridPane.add(role, 0, 5);
-        gridPane.add(tfURole, 1, 5);
-
-        Button updateButton = new Button(" Update User ");
-        updateButton.setOnAction((e -> {
-            user.setUserName(tfUn.getText());
-            user.setUserName(tfFName.getText());
-            user.setLastName(tfLName.getText());
-            user.setPassword(tfPass.getText());
-            user.setUserRole(tfURole.getText());
-
-            userTable.updateUser(user);
-
-            RemoveUserTab.getInstance().refreshTable();
-
-        }));
-        this.add(updateButton, 1, 6);
-    } // end UpdateProductPan
-
-
-} // end updateProductTab class
+    public static UpdateUserTab getInstance() {
+        if (instance == null) {
+            instance = new UpdateUserTab();
+        }
+        return instance;
+    }
+}

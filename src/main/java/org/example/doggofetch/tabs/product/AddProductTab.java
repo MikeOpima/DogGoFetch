@@ -36,7 +36,7 @@ public class AddProductTab extends Tab {
         root.setVgap(10);
 
         //get table instances
-        ProductTable productTable = new ProductTable();
+        ProductTable productTable = ProductTable.getInstance();
         CategoryTable categoryTable = CategoryTable.getInstance();
         SupplierTable supplierTable = SupplierTable.getInstance();
 
@@ -88,8 +88,9 @@ public class AddProductTab extends Tab {
                         Integer.parseInt(tfSku.getText()),
                         Integer.parseInt(tfQty.getText()),
                         tfLocation.getText(),
-                        comboCategory.getSelectionModel().getSelectedItem().getId(),
-                        comboSupplier.getSelectionModel().getSelectedItem().getId()
+                        // constructor order is (..., supplierId, categoryId) - these were swapped (C6)
+                        comboSupplier.getSelectionModel().getSelectedItem().getId(),
+                        comboCategory.getSelectionModel().getSelectedItem().getId()
                 );
                 productTable.createProduct(product);
 
@@ -101,15 +102,30 @@ public class AddProductTab extends Tab {
                 tfLocation.clear();
 
 
-                root.add(confirmMessage, 1, 7);
-
-                //ProductStatsTab.getInstance().generateChart();
-            } catch(Exception ex){
+                confirmMessage.setText("Product Added Successfully");
+                ProductStatsTab.getInstance().generateChart();
+            } catch (NumberFormatException ex) {
+                confirmMessage.setText("SKU and Quantity must be whole numbers.");
+            } catch (Exception ex) {
                 ex.printStackTrace();
+                confirmMessage.setText("Could not add product: " + ex.getMessage());
             }
         });
 
         root.add(submitButton, 1, 6);
+        // added once here instead of on every click - a 2nd add crashed the form (C7)
+        confirmMessage.setText("");
+        root.add(confirmMessage, 1, 7);
+
+        // reload the dropdowns when the tab is opened so new categories/suppliers appear
+        this.setOnSelectionChanged(ev -> {
+            if (isSelected()) {
+                comboCategory.setItems(FXCollections.observableList(categoryTable.getAllCategory()));
+                comboSupplier.setItems(FXCollections.observableList(supplierTable.getAllSuppliers()));
+                comboCategory.getSelectionModel().select(0);
+                comboSupplier.getSelectionModel().select(0);
+            }
+        });
 
         this.setContent(root);
 
