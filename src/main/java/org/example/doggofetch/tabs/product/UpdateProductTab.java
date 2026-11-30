@@ -6,134 +6,128 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.text.Text;
 import org.example.doggofetch.pojo.Category;
-import org.example.doggofetch.pojo.DatabaseItem;
 import org.example.doggofetch.pojo.Product;
 import org.example.doggofetch.pojo.Supplier;
 import org.example.doggofetch.tables.CategoryTable;
 import org.example.doggofetch.tables.ProductTable;
 import org.example.doggofetch.tables.SupplierTable;
-
-import java.util.ArrayList;
+import org.example.doggofetch.ui.ProductTableView;
+import org.example.doggofetch.ui.Ui;
 
 /**
- * UpdateProductPane Class
- * @author katkoe
- * 5apr26
+ * UpdateProductTab
+ * @author katkoe 5apr26
+ * Nov 2026 - rebuilt: select a product in the table, edit it in the form below, save.
+ * (The old version was never shown, filled Quantity with the SKU and Location with the Name.)
  */
-
 public class UpdateProductTab extends Tab {
     private static UpdateProductTab instance;
 
-    /**
-     * Search Feature to Update Product
-     *
-     * @param arraylist
-     * @param id
-     * @return
-     */
-    public int find(ArrayList<?> arraylist, int id) {
-        ArrayList<DatabaseItem> searchList = (ArrayList<DatabaseItem>)
-                ((ArrayList<?>) arraylist);
-        for (int i = 0; i < searchList.size(); i++) {
-            if (searchList.get(i).getId() == id) {
-                return i;
-            }
-        }
-        return 0;
-    }
+    private final ProductTableView tableView = new ProductTableView();
+    private final TextField tfName = new TextField();
+    private final TextField tfSku = new TextField();
+    private final TextField tfQty = new TextField();
+    private final TextField tfLocation = new TextField();
+    private final ComboBox<Category> comboCategory = new ComboBox<>();
+    private final ComboBox<Supplier> comboSupplier = new ComboBox<>();
+    private final Text status = new Text("Select a product above to edit it.");
 
-    public UpdateProductTab(Product selectedProduct) {
-
-        GridPane gridPane = new GridPane();
-        gridPane.setPadding(new Insets(10, 10, 10, 10));
-        gridPane.setVgap(10);
-        gridPane.setHgap(10);
-
-        Product product = selectedProduct;
-        ProductTable productTable = ProductTable.getInstance();
-        SupplierTable supplierTable = SupplierTable.getInstance();
-        CategoryTable categoryTable = CategoryTable.getInstance();
-
-        // product name
-        Text name = new Text("Name: ");
-        TextField tfName = new TextField();
-        tfName.setText(String.valueOf(product.getName()));
-        gridPane.add(name, 0, 0);
-        gridPane.add(tfName, 1, 0);
-
-        // product sku
-        Text sku = new Text("SKU: ");
-        TextField tfSku = new TextField();
-        tfSku.setText(String.valueOf(product.getSku()));
-        gridPane.add(sku, 0, 1);
-        gridPane.add(tfSku, 1, 1);
-
-        // product Qty
-        Text qty = new Text("Quantity: ");
-        TextField tfQty = new TextField();
-        tfQty.setText(String.valueOf(product.getSku()));
-        gridPane.add(qty, 0, 2);
-        gridPane.add(tfQty, 1, 2);
-
-        // product location
-        Text location = new Text("Location: ");
-        TextField tfLocation = new TextField();
-        tfLocation.setText(String.valueOf(product.getName()));
-        gridPane.add(location, 0, 3);
-        gridPane.add(tfLocation, 1, 3);
-
-        // category id comboBox
-        Text category = new Text("Category: ");
-        ComboBox<Category> comboCategory = new ComboBox<>();
-        ArrayList<Category> allCategories = categoryTable.getAllCategory();
-        comboCategory.setItems(FXCollections.observableArrayList(allCategories));
-        comboCategory.getSelectionModel().select(find(allCategories, product.getId()));
-        gridPane.add(category, 0, 4);
-        gridPane.add(comboCategory, 1, 4);
-
-        // supplier id comboBox
-        Text supplier = new Text("Supplier: ");
-        ComboBox<Supplier> comboSupplier = new ComboBox<>();
-        ArrayList<Supplier> allSuppliers = supplierTable.getAllSuppliers();
-        comboSupplier.setItems(FXCollections.observableArrayList(allSuppliers));
-        comboSupplier.getSelectionModel().select(find(allSuppliers, product.getId()));
-        gridPane.add(name, 0, 5);
-        gridPane.add(comboSupplier, 1, 5);
-
-        Button updateButton = new Button(" Update Product ");
-        updateButton.setOnAction((e -> {
-            product.setCategory(comboCategory.getSelectionModel().getSelectedItem().getId());
-            product.setSupplier(comboSupplier.getSelectionModel().getSelectedItem().getId());
-            product.setName(tfName.getText());
-            product.setSku(Integer.parseInt(tfSku.getText()));
-            product.setQuantity(Integer.parseInt(tfQty.getText()));
-            product.setLocation(tfLocation.getText());
-
-            productTable.updateProduct(product);
-
-        }));
-        gridPane.add(updateButton, 1, 6);
-    } // end UpdateProductPane
-    
-    public UpdateProductTab() {
+    private UpdateProductTab() {
         this.setText("Update Product");
+
+        GridPane form = new GridPane();
+        form.setPadding(new Insets(10));
+        form.setHgap(10);
+        form.setVgap(10);
+        form.add(new Text("Name: "), 0, 0);     form.add(tfName, 1, 0);
+        form.add(new Text("SKU: "), 0, 1);      form.add(tfSku, 1, 1);
+        form.add(new Text("Quantity: "), 0, 2); form.add(tfQty, 1, 2);
+        form.add(new Text("Location: "), 0, 3); form.add(tfLocation, 1, 3);
+        form.add(new Text("Category: "), 2, 0); form.add(comboCategory, 3, 0);
+        form.add(new Text("Supplier: "), 2, 1); form.add(comboSupplier, 3, 1);
+
+        Button save = new Button(" Update Product ");
+        form.add(save, 3, 3);
+        form.add(status, 1, 4, 3, 1);
+
+        tableView.getSelectionModel().selectedItemProperty().addListener((obs, old, p) -> {
+            if (p != null) {
+                tfName.setText(p.getName());
+                tfSku.setText(String.valueOf(p.getSku()));
+                tfQty.setText(String.valueOf(p.getQuantity()));
+                tfLocation.setText(p.getLocation());
+                Ui.selectById(comboCategory, p.getCategory());
+                Ui.selectById(comboSupplier, p.getSupplier());
+                status.setText("Editing product #" + p.getId());
+            }
+        });
+
+        save.setOnAction(e -> {
+            Product p = tableView.getSelectionModel().getSelectedItem();
+            if (p == null) {
+                status.setText("Select a product first.");
+                return;
+            }
+            Integer sku = Ui.parseInt(tfSku.getText());
+            Integer qty = Ui.parseInt(tfQty.getText());
+            if (Ui.blank(tfName.getText()) || Ui.blank(tfLocation.getText())) {
+                status.setText("Name and Location are required.");
+                return;
+            }
+            if (sku == null || qty == null || qty < 0) {
+                status.setText("SKU and Quantity must be whole numbers (quantity 0 or more).");
+                return;
+            }
+            if (comboCategory.getValue() == null || comboSupplier.getValue() == null) {
+                status.setText("Choose a category and a supplier.");
+                return;
+            }
+            int id = p.getId();
+            p.setName(tfName.getText().trim());
+            p.setSku(sku);
+            p.setQuantity(qty);
+            p.setLocation(tfLocation.getText().trim());
+            p.setCategory(comboCategory.getValue().getId());
+            p.setSupplier(comboSupplier.getValue().getId());
+            ProductTable.getInstance().updateProduct(p);
+            refreshTable();
+            ProductStatsTab.getInstance().generateChart();
+            status.setText("Saved product #" + id + ".");
+        });
+
+        BorderPane root = new BorderPane();
+        root.setCenter(tableView);
+        root.setBottom(form);
+        this.setContent(root);
+
+        this.setOnSelectionChanged(e -> {
+            if (isSelected()) refreshTable();
+        });
+        refreshTable();
     }
 
-    public static UpdateProductTab getInstance(){
-        if(instance == null){
+    /** Reloads the product list and the category/supplier choices. */
+    public void refreshTable() {
+        comboCategory.setItems(FXCollections.observableArrayList(CategoryTable.getInstance().getAllCategory()));
+        comboSupplier.setItems(FXCollections.observableArrayList(SupplierTable.getInstance().getAllSuppliers()));
+        tableView.reload();
+        tfName.clear();
+        tfSku.clear();
+        tfQty.clear();
+        tfLocation.clear();
+        comboCategory.getSelectionModel().clearSelection();
+        comboSupplier.getSelectionModel().clearSelection();
+        status.setText("Select a product above to edit it.");
+    }
+
+    public static UpdateProductTab getInstance() {
+        if (instance == null) {
             instance = new UpdateProductTab();
         }
         return instance;
-    } // end create instance call
-
-    public void refreshTable(){
-        System.out.println("Test refresh");
-//        ItemTable table = ItemTable.getInstance();
-//        tableView.getItems().clear();
-//        tableView.getItems().addAll(table.getPrettyItems());
     }
-
-} // end updateProductTab class
+}

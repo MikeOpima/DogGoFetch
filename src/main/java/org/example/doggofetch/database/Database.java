@@ -1,89 +1,104 @@
 package org.example.doggofetch.database;
 
-import org.example.doggofetch.pojo.Category;
-import org.example.doggofetch.pojo.Product;
-import org.example.doggofetch.tables.CategoryTable;
-import org.example.doggofetch.tables.ProductTable;
-import org.example.doggofetch.tables.SupplierTable;
-
-import java.io.File;
-import java.sql.*;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.sql.Connection;
 import java.sql.DriverManager;
-import java.util.Scanner;
-import static org.example.doggofetch.tables.CategoryTable.*;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.List;
 
 import static org.example.doggofetch.database.DBConst.*;
 
-//import static org.example.doggofetch.database.Const.*;
-
-// import db values
-
 /**
  * Database Class
- * feb2026
- * updated javadoc 29march26
- * katkoe
+ * feb2026 - katkoe
+ * Nov 2026 - a failed connection is no longer cached (C9); config read line by line
+ * so passwords with spaces work; connection can be tested before saving.
  */
 public class Database {
-    // singleton design pattern: connection for use in full app
-    // step 1 - private static instance variable
-    private static Database instance;  /// var only belongs to class not instances or objects
-    private Connection connection;
+    public static final String CONFIG_FILE = "config.txt";
 
-    // step 2 - private constructor
-    private Database(){
-        try{
+    static {
+        try {
             Class.forName("com.mysql.cj.jdbc.Driver");
-            Scanner file = new Scanner(new File("config.txt"));
-            String DB_NAME = file.next();
-            String DB_USER = file.next();
-            String DB_PASS = file.next();
-            file.close();
-            connection = DriverManager
-                    .getConnection("jdbc:mysql://localhost/" + DB_NAME +"?serverTimezone=UTC", DB_USER,
-                            DB_PASS);
-            System.out.println("Created Connection");
-
-            createTable(TABLE_INVENTORY, CREATE_TABLE_INVENTORY, connection);
-            createTable(TABLE_SUPPLIER, CREATE_TABLE_SUPPLIER, connection);
-            createTable(TABLE_CATEGORY, CREATE_TABLE_CATEGORY, connection);
-            createTable(TABLE_PRODUCT, CREATE_TABLE_PRODUCTS, connection);
-            createTable(TABLE_USER, CREATE_TABLE_USER, connection);
-            createTable(TABLE_ORDER, CREATE_TABLE_ORDER, connection);
-
-
-        }catch (Exception e){
-            e.printStackTrace();
+        } catch (ClassNotFoundException e) {
+            System.err.println("MySQL driver not found on the module path");
         }
     }
 
-    public void createTable(String tableName, String tableQuery, Connection connection) throws SQLException {
-        Statement createTable;
-        DatabaseMetaData doggo = connection.getMetaData();
-        //Look inside the database for a table with tableName
-        ResultSet resultSet = doggo.getTables("doggo", null, tableName, null);
-        if(resultSet.next()){
-            System.out.println(tableName + " table already exists");
-        }
-        else {
-            createTable = connection.createStatement();
-            createTable.execute(tableQuery);
-            System.out.println("The " + tableName + " table has been created");
+    private static Database instance;
+    private final Connection connection;
+
+    private Database(String dbName, String user, String pass) throws SQLException {
+        connection = open(dbName, user, pass);
+        System.out.println("Created Connection");
+        createTables();
+    }
+
+    private static Connection open(String dbName, String user, String pass) throws SQLException {
+        return DriverManager.getConnection(
+                "jdbc:mysql://localhost/" + dbName + "?serverTimezone=UTC", user, pass);
+    }
+
+    /** Try credentials without saving them or creating the shared instance. */
+    public static void testConnection(String dbName, String user, String pass) throws SQLException {
+        try (Connection ignored = open(dbName, user, pass)) {
+            // opened and closed successfully
         }
     }
 
-    // step 3 - public static
+    /** Write config.txt (overwrites, one value per line: name, user, password). */
+    public static void saveConfig(String dbName, String user, String pass) throws IOException {
+        Files.write(Paths.get(CONFIG_FILE), List.of(dbName, user, pass));
+    }
+
+    public static boolean configExists() {
+        return Files.isRegularFile(Paths.get(CONFIG_FILE));
+    }
+
+    /** Execute the DDL; every statement uses IF NOT EXISTS, order respects foreign keys. */
+    private void createTables() throws SQLException {
+        String[] ddl = {
+                CREATE_TABLE_INVENTORY,
+                CREATE_TABLE_SUPPLIER,
+                CREATE_TABLE_CATEGORY,
+                CREATE_TABLE_PRODUCTS,
+                CREATE_TABLE_USER,
+                CREATE_TABLE_ORDER
+        };
+        try (Statement st = connection.createStatement()) {
+            for (String sql : ddl) {
+                st.execute(sql);
+            }
+        }
+    }
 
     public Connection getConnection() {
         return connection;
     }
 
-    public static Database getInstance(){
-        if(instance == null){
-            instance = new Database();
+    /**
+     * Returns the shared connection. If it cannot connect it throws and nothing is cached,
+     * so the user can fix the config and try again instead of getting NullPointerExceptions.
+     */
+    public static synchronized Database getInstance() {
+        if (instance == null) {
+            Path config = Paths.get(CONFIG_FILE);
+            try {
+                List<String> lines = Files.readAllLines(config);
+                if (lines.size() < 3) {
+                    throw new IllegalStateException(CONFIG_FILE + " must have 3 lines: database, user, password");
+                }
+                instance = new Database(lines.get(0).trim(), lines.get(1).trim(), lines.get(2));
+            } catch (IOException e) {
+                throw new IllegalStateException("Could not read " + CONFIG_FILE, e);
+            } catch (SQLException e) {
+                throw new IllegalStateException("Could not connect to database: " + e.getMessage(), e);
+            }
         }
         return instance;
     }
-
-
-} // database
+}

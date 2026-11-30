@@ -1,113 +1,123 @@
 package org.example.doggofetch.tables;
 
 import org.example.doggofetch.dao.OrderDAO;
-import org.example.doggofetch.database.DBConst;
 import org.example.doggofetch.database.Database;
 import org.example.doggofetch.pojo.Order;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.sql.Statement;
+import java.sql.SQLException;
+import java.sql.Types;
 import java.util.ArrayList;
+
+import static org.example.doggofetch.database.DBConst.*;
 
 /**
  * OrderTable
  * March 2026
  * Hania - updated April 2 to add CRUD methods
+ * Nov 2026 - parameterized queries (C3)
  */
-
 public class OrderTable implements OrderDAO {
-    Database db = Database.getInstance();
-    ArrayList<Order> order;
+    private static OrderTable instance;
+
+    public static OrderTable getInstance() {
+        if (instance == null) {
+            instance = new OrderTable();
+        }
+        return instance;
+    }
+
+    private Connection conn() {
+        return Database.getInstance().getConnection();
+    }
+
+    private static Order map(ResultSet rs) throws SQLException {
+        int userId = rs.getInt(ORDER_COLUMN_USER_ID);
+        return new Order(
+                rs.getInt(ORDER_COLUMN_ID),
+                rs.getString(ORDER_COLUMN_DATE),
+                rs.getInt(ORDER_COLUMN_QUANTITY),
+                rs.getString(ORDER_COLUMN_STATUS),
+                rs.wasNull() ? null : userId);
+    }
+
     @Override
     public ArrayList<Order> getAllOrders() {
-        String query = "SELECT * FROM " + DBConst.TABLE_ORDER;
-        order = new ArrayList<>();
-        try{
-            Statement getOrder = db.getConnection().createStatement();
-            ResultSet data = getOrder.executeQuery(query);
-            while(data.next()){
-                order.add(new Order(
-                        data.getInt(DBConst.ORDER_COLUMN_ID),
-                        data.getString(DBConst.ORDER_COLUMN_DATE),
-                        data.getInt(DBConst.ORDER_COLUMN_QUANTITY),
-                        data.getString(DBConst.ORDER_COLUMN_STATUS),
-                        (Integer) data.getObject(DBConst.ORDER_COLUMN_USER_ID)
-                ));
+        ArrayList<Order> orders = new ArrayList<>();
+        String sql = "SELECT * FROM " + TABLE_ORDER + " ORDER BY " + ORDER_COLUMN_ID + " DESC";
+        try (PreparedStatement ps = conn().prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                orders.add(map(rs));
             }
-            return order;
-        }catch (Exception e){
+        } catch (SQLException e) {
             e.printStackTrace();
         }
-        return null;
-    }//end getAllOrders
+        return orders;
+    }
 
     @Override
     public Order getOrder(int id) {
-        String query = "SELECT * FROM "+DBConst.TABLE_ORDER +""+
-                " WHERE " + DBConst.ORDER_COLUMN_ID +" = " +id;
-        try{
-            Statement getOrder= db.getConnection().createStatement();
-            ResultSet data = getOrder.executeQuery(query);
-            if(data.next()){
-                return new Order(
-                        data.getInt(DBConst.ORDER_COLUMN_ID),
-                        data.getString(DBConst.ORDER_COLUMN_DATE),
-                        data.getInt(DBConst.ORDER_COLUMN_QUANTITY),
-                        data.getString(DBConst.ORDER_COLUMN_STATUS),
-                        (Integer) data.getObject(DBConst.ORDER_COLUMN_USER_ID)
-                );
+        String sql = "SELECT * FROM " + TABLE_ORDER + " WHERE " + ORDER_COLUMN_ID + " = ?";
+        try (PreparedStatement ps = conn().prepareStatement(sql)) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return map(rs);
             }
-        }catch(Exception e){
+        } catch (SQLException e) {
             e.printStackTrace();
         }
         return null;
-    }//end getOrder
+    }
 
-    public void createOrder(Order orderObj) {
-        String query = "INSERT INTO " + DBConst.TABLE_ORDER +
-                "(" + DBConst.ORDER_COLUMN_DATE + ", " +
-                DBConst.ORDER_COLUMN_QUANTITY + ", " +
-                DBConst.ORDER_COLUMN_STATUS + ", " +
-                DBConst.ORDER_COLUMN_USER_ID + ") VALUES ('" +
-                orderObj.getOrderDate() + "', " +
-                orderObj.getOrderQuantity() + ", '" +
-                orderObj.getOrderStatus() + "', " +
-                (orderObj.getUserId() == null ? "NULL" : orderObj.getUserId()) + ")";
+    private static void bindFields(PreparedStatement ps, Order o) throws SQLException {
+        ps.setString(1, o.getOrderDate());
+        ps.setInt(2, o.getOrderQuantity());
+        ps.setString(3, o.getOrderStatus());
+        if (o.getUserId() == null) {
+            ps.setNull(4, Types.INTEGER);
+        } else {
+            ps.setInt(4, o.getUserId());
+        }
+    }
 
-        try {
-            db.getConnection().createStatement().execute(query);
-            System.out.println("Created Order");
-        } catch (Exception e) {
+    public void createOrder(Order order) {
+        String sql = "INSERT INTO " + TABLE_ORDER + " (" +
+                ORDER_COLUMN_DATE + ", " + ORDER_COLUMN_QUANTITY + ", " +
+                ORDER_COLUMN_STATUS + ", " + ORDER_COLUMN_USER_ID + ") VALUES (?, ?, ?, ?)";
+        try (PreparedStatement ps = conn().prepareStatement(sql)) {
+            bindFields(ps, order);
+            ps.executeUpdate();
+        } catch (SQLException e) {
             e.printStackTrace();
         }
-    }//end createOrder
+    }
 
-    public void updateOrder(Order orderObj) {
-        String query = "UPDATE " + DBConst.TABLE_ORDER + " SET " +
-                DBConst.ORDER_COLUMN_DATE + " = '" + orderObj.getOrderDate() + "', " +
-                DBConst.ORDER_COLUMN_QUANTITY + " = " + orderObj.getOrderQuantity() + ", " +
-                DBConst.ORDER_COLUMN_STATUS + " = '" + orderObj.getOrderStatus() + "', " +
-                DBConst.ORDER_COLUMN_USER_ID + " = " +
-                (orderObj.getUserId() == null ? "NULL" : orderObj.getUserId()) + " " +
-                "WHERE " + DBConst.ORDER_COLUMN_ID + " = " + orderObj.getOrderId();
-
-        try {
-            db.getConnection().createStatement().executeUpdate(query);
-            System.out.println("Updated Order");
-        } catch (Exception e) {
+    public void updateOrder(Order order) {
+        String sql = "UPDATE " + TABLE_ORDER + " SET " +
+                ORDER_COLUMN_DATE + " = ?, " +
+                ORDER_COLUMN_QUANTITY + " = ?, " +
+                ORDER_COLUMN_STATUS + " = ?, " +
+                ORDER_COLUMN_USER_ID + " = ? " +
+                "WHERE " + ORDER_COLUMN_ID + " = ?";
+        try (PreparedStatement ps = conn().prepareStatement(sql)) {
+            bindFields(ps, order);
+            ps.setInt(5, order.getOrderId());
+            ps.executeUpdate();
+        } catch (SQLException e) {
             e.printStackTrace();
         }
-    }// end updateOrder
-    
+    }
+
     public void deleteOrder(int id) {
-        String query = "DELETE FROM " + DBConst.TABLE_ORDER +
-                " WHERE " + DBConst.ORDER_COLUMN_ID + " = " + id;
-
-        try {
-            db.getConnection().createStatement().execute(query);
-            System.out.println("Deleted Order");
-        } catch (Exception e) {
+        String sql = "DELETE FROM " + TABLE_ORDER + " WHERE " + ORDER_COLUMN_ID + " = ?";
+        try (PreparedStatement ps = conn().prepareStatement(sql)) {
+            ps.setInt(1, id);
+            ps.executeUpdate();
+        } catch (SQLException e) {
             e.printStackTrace();
         }
-    }//end deleteOrder
-}//end OrderTable class
+    }
+}

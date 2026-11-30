@@ -10,5 +10,5 @@ public interface SupplierDAO {
     public Supplier getSupplier(int id);
     public void createSupplier(Supplier supplier);
     public void updateSupplier(Supplier supplier);
-    public void deleteSupplier(int id);
+    public boolean deleteSupplier(int id);
 }
