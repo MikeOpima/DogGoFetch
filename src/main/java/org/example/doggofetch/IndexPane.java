@@ -17,6 +17,7 @@ import org.example.doggofetch.tabs.product.AddProductTab;
 import org.example.doggofetch.tabs.product.ProductStatsTab;
 import org.example.doggofetch.tabs.product.RemoveProductTab;
 import org.example.doggofetch.tabs.product.UpdateProductTab;
+import org.example.doggofetch.tabs.product.ViewProductsTab;
 import org.example.doggofetch.tabs.supplier.AddSupplierTab;
 import org.example.doggofetch.tabs.supplier.RemoveSupplierTab;
 import org.example.doggofetch.tabs.supplier.SupplierTab;
@@ -80,7 +81,7 @@ public class IndexPane extends BorderPane {
 
         // tab panes
         productTabPane.getStyleClass().add("itemTabPane");
-        productTabPane.getTabs().addAll(AddProductTab.getInstance(), RemoveProductTab.getInstance(),
+        productTabPane.getTabs().addAll(ViewProductsTab.getInstance(), AddProductTab.getInstance(), RemoveProductTab.getInstance(),
                 UpdateProductTab.getInstance(), ProductStatsTab.getInstance());
         productTabPane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
 
@@ -99,7 +100,11 @@ public class IndexPane extends BorderPane {
         this.setTop(headerContent);
         this.setCenter(productTabPane);
 
-        viewProducts.setOnAction(e -> this.setCenter(productTabPane));
+        viewProducts.setOnAction(e -> {
+            this.setCenter(productTabPane);
+            productTabPane.getSelectionModel().select(ViewProductsTab.getInstance());
+            ViewProductsTab.getInstance().refreshTable();
+        });
         viewSuppliers.setOnAction(e -> {
             this.setCenter(supplierTabPane);
             SupplierTab.getInstance().refreshTable();
