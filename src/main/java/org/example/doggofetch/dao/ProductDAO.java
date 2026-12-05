@@ -11,7 +11,7 @@ import java.util.ArrayList;
 public interface ProductDAO {
     ArrayList<Product> getAllProducts();
     Product getProduct(int id);
-    void updateProduct(Product product);
+    boolean updateProduct(Product product);
     boolean deleteProduct(int id);
     void createProduct(Product product);
     int getProductCount(int categoryId);

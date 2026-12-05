@@ -52,6 +52,9 @@ public class User {
 
     public void setUserRole(String userRole) {this.userRole = userRole;}
 
+    /** Admins can manage users; everyone else (Staff) can't. */
+    public boolean isAdmin() {return "Admin".equalsIgnoreCase(userRole == null ? "" : userRole.trim());}
+
     @Override
     public String toString() {return userName;}
 }

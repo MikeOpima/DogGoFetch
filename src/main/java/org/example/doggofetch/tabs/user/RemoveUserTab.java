@@ -41,6 +41,10 @@ public class RemoveUserTab extends Tab {
                 status.setText("You can't remove your own account while you're signed in.");
                 return;
             }
+            if (selected.isAdmin() && UserTable.getInstance().countAdmins() <= 1) {
+                status.setText(selected.getUserName() + " is the only Admin, so they can't be removed. Make someone else an Admin first.");
+                return;
+            }
             if (!Ui.confirm("Remove " + selected.getUserName() + "?",
                     selected.getUserName() + " won't be able to sign in any more. This can't be undone.",
                     "Remove user", "Keep user")) {

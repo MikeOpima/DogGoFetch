@@ -10,6 +10,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.text.Text;
+import org.example.doggofetch.UserCheck;
 import org.example.doggofetch.pojo.User;
 import org.example.doggofetch.tables.UserTable;
 import org.example.doggofetch.ui.Ui;
@@ -77,6 +78,16 @@ public class UpdateUserTab extends Tab {
             User existing = table.getUserByUserName(userName);
             if (existing != null && existing.getId() != u.getId()) {
                 status.setText("The username \u201c" + userName + "\u201d is already taken. Try another.");
+                return;
+            }
+            boolean demoting = u.isAdmin() && !"Admin".equalsIgnoreCase(comboRole.getValue());
+            User me = UserCheck.getCurrentUser();
+            if (demoting && me != null && me.getId() == u.getId()) {
+                status.setText("You can't remove your own Admin role. Ask another Admin to change it.");
+                return;
+            }
+            if (demoting && table.countAdmins() <= 1) {
+                status.setText(u.getUserName() + " is the only Admin, so their role can't change. Make someone else an Admin first.");
                 return;
             }
             int id = u.getId();
