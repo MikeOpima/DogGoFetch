@@ -10,6 +10,12 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/MikeOpima/DogGoFetch/actions/workflows/ci.yml"><img src="https://github.com/MikeOpima/DogGoFetch/actions/workflows/ci.yml/badge.svg" alt="Build and test"></a>
+  <a href="https://github.com/MikeOpima/DogGoFetch/releases/latest"><img src="https://img.shields.io/github/v/release/MikeOpima/DogGoFetch?label=download" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License"></a>
+</p>
+
+<p align="center">
   <img src="docs/screenshots/sign-in.jpg" alt="DogGoFetch sign-in screen over an animated top-down warehouse" width="900">
 </p>
 
@@ -21,7 +27,9 @@
 - [Screenshots](#screenshots)
 - [Roles and permissions](#roles-and-permissions)
 - [Tech stack](#tech-stack)
+- [Download (Windows)](#download-windows)
 - [Getting started](#getting-started)
+- [Running the tests](#running-the-tests)
 - [Project structure](#project-structure)
 - [Database](#database)
 - [Troubleshooting](#troubleshooting)
@@ -36,6 +44,7 @@
 **Products**
 - **All Products**: every product with its SKU, quantity, shelf location, supplier and category, with live search across all of them
 - **Add, Edit and Remove Product**: forms with validation and a confirmation step before anything is deleted
+- **Unique SKUs**: every product has its own SKU. The forms say which product already uses one, and the database enforces it too
 - **Stock Overview**: bar charts of units per product, units per category or products per category. Anything under 10 units is shown in red and listed under the chart
 - Running totals: number of products, units in stock, and how many are running low
 
@@ -104,8 +113,21 @@ Every account is either an **Admin** or **Staff**. The signed-in name and role a
 | Data access | DAO interfaces + table classes using `PreparedStatement` |
 | Security | Salted PBKDF2-HMAC-SHA256 password hashing (JDK only) |
 | Build | Gradle 8.13 wrapper, Java Platform Module System |
+| Testing | JUnit 5 with an in-memory H2 database, run by GitHub Actions on every push |
+| Release | jlink app image with Java built in, published by GitHub Actions |
 | Fonts | Barlow and Barlow Condensed (SIL Open Font License) |
 | Tools | IntelliJ IDEA, Git, GitHub |
+
+---
+
+## Download (Windows)
+
+1. Download **`DogGoFetch-vX.Y.Z-windows.zip`** from the [latest release](https://github.com/MikeOpima/DogGoFetch/releases/latest).
+2. Unzip it anywhere, for example `C:\DogGoFetch`.
+3. Set up MySQL and the database (steps 1 and 2 under [Getting started](#getting-started); you can skip the JDK).
+4. Open the `bin` folder and run **`DogGoFetch.bat`**. Java is included, so nothing else needs installing.
+
+Then follow [First run](#4-first-run).
 
 ---
 
@@ -150,7 +172,7 @@ cd DogGoFetch
 1. The **Connect your database** screen appears. Enter the database name (`doggofetch`), the username (`doggo`) and your password.
 2. Select **Test connection**, then **Save and continue**.
 3. DogGoFetch creates the tables and loads sample data: 8 categories, 11 suppliers and 9 products, each matched to a sensible supplier and category.
-4. Sign in with the starter Admin account:
+4. Sign in with the starter Admin account. Its password is shown on the sign-in screen right after setup:
 
    | Username | Password |
    |---|---|
@@ -158,7 +180,26 @@ cd DogGoFetch
 
 5. **Change that password right away** under *Users → All Users*.
 
-Your database details are saved to `config.txt` in the project folder. It holds a password, so it's listed in `.gitignore`. Never commit it.
+Your database details are saved to `config.txt` in the folder the app was started from. It holds a password, so it's listed in `.gitignore`. Never commit it.
+
+---
+
+## Running the tests
+
+```bash
+./gradlew test          # Windows: gradlew.bat test
+```
+
+The tests use an in-memory H2 database in MySQL mode, so you don't need MySQL running. They cover:
+
+- password hashing and sign-in (including upgrading old plain-text passwords)
+- save, read, update and delete for products, suppliers and users
+- product and category IDs (a past bug made every ID 0)
+- unique SKUs, and suppliers that can't be removed while they still have products
+- quotes and SQL-injection attempts being stored safely
+- sample data loading once, and old sample data being corrected
+
+The same tests run automatically on GitHub for every push and pull request (the **Build and test** badge at the top).
 
 ---
 
@@ -187,6 +228,11 @@ src/main/resources/org/example/doggofetch/
 ├── css/main.css               ← theme
 ├── fonts/barlow/              ← bundled fonts + OFL licence
 └── images/                    ← app icon (16–256 px), logo.png, logo.svg
+
+src/test/java/org/example/doggofetch/   ← JUnit 5 tests (H2 in-memory database)
+.github/workflows/
+├── ci.yml                     ← build and test on every push / pull request
+└── release.yml                ← Windows zip, published when a v* tag is pushed
 ```
 
 ---
@@ -197,7 +243,7 @@ Six tables, created automatically on first run (`database/DBConst.java`):
 
 | Table | Purpose | Key relationships |
 |---|---|---|
-| `Product` | Name, SKU, quantity, shelf location | → `Supplier`, → `Category` |
+| `Product` | Name, SKU (unique), quantity, shelf location | → `Supplier`, → `Category` |
 | `Supplier` | Company and contact details | ← `Product` |
 | `Category` | Product categories | ← `Product` |
 | `User` | Username, name, hashed password, role (`Admin` / `Staff`) | ← `Orders` |
@@ -216,15 +262,17 @@ All queries use `PreparedStatement` parameters, so typed input can never change 
 | *The username or password wasn't accepted* | Wrong database user or password | Check the details from step 2, or re-run the SQL |
 | *There's no database called …* | The database wasn't created | `CREATE DATABASE doggofetch;` |
 | *JavaFX runtime components are missing* | The app was started from `HelloApplication` | Run `Launcher`, or `./gradlew run` |
+| *SKU … is already used by …* | Another product already has that SKU | Use a different SKU, or edit the existing product |
 | *That username and password don't match* (sign-in) | Wrong app login | Use an account from the Users area, or the starter Admin on a new database |
 
 ---
 
 ## Roadmap
 
+- [x] Automated tests (JUnit 5) and a GitHub Actions build
+- [x] Windows download with Java built in
 - [ ] Orders and cart: record orders and reduce stock automatically
-- [ ] Automated tests (JUnit 5) and a GitHub Actions build
-- [ ] Runnable installer (jpackage) and a tagged release
+- [ ] Windows installer (.msi) with a Start-menu shortcut
 - [ ] Finer Staff permissions (for example, Admin-only deletes)
 - [ ] Barcode scanning and CSV / PDF export
 
@@ -246,6 +294,6 @@ Built by a team of three Computer Programming students at St. Clair College, Win
 
 ## License
 
-This project is released under the **MIT License**.
+This project is released under the [MIT License](LICENSE).
 
 Bundled fonts: Barlow and Barlow Condensed © The Barlow Project Authors, licensed under the SIL Open Font License 1.1 (`src/main/resources/org/example/doggofetch/fonts/barlow/OFL.txt`).

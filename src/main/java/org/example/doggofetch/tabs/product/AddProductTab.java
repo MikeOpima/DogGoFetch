@@ -13,6 +13,7 @@ import org.example.doggofetch.pojo.Supplier;
 import org.example.doggofetch.tables.CategoryTable;
 import org.example.doggofetch.tables.ProductTable;
 import org.example.doggofetch.tables.SupplierTable;
+import org.example.doggofetch.ui.Ui;
 
 /**
  * AddProductTab
@@ -81,37 +82,42 @@ public class AddProductTab extends Tab {
         Button submitButton = new Button("Add product");
         submitButton.getStyleClass().add("primary");
         tfLocation.setPromptText("e.g. Aisle 3 - Shelf B");
-        int id = 0;
-        submitButton.setOnAction( e->{
-            try {
-                Product product = new Product(
-                        id, // null value needs to pass to add in entry
-                        tfName.getText(),
-                        Integer.parseInt(tfSku.getText()),
-                        Integer.parseInt(tfQty.getText()),
-                        tfLocation.getText(),
-                        // constructor order is (..., supplierId, categoryId) - these were swapped (C6)
-                        comboSupplier.getSelectionModel().getSelectedItem().getId(),
-                        comboCategory.getSelectionModel().getSelectedItem().getId()
-                );
-                productTable.createProduct(product);
-
-                // add confirmation pane
-
-                tfName.clear();
-                tfSku.clear();
-                tfQty.clear();
-                tfLocation.clear();
-
-
-                confirmMessage.setText("Added " + product.getName() + " to inventory.");
-                ProductStatsTab.getInstance().generateChart();
-            } catch (NumberFormatException ex) {
-                confirmMessage.setText("SKU and quantity need to be whole numbers, like 1004 and 25.");
-            } catch (Exception ex) {
-                ex.printStackTrace();
-                confirmMessage.setText("Couldn't add the product. Check that every field is filled in, then try again.");
+        submitButton.setOnAction(e -> {
+            Integer skuValue = Ui.parseInt(tfSku.getText());
+            Integer qtyValue = Ui.parseInt(tfQty.getText());
+            Supplier supplierChoice = comboSupplier.getSelectionModel().getSelectedItem();
+            Category categoryChoice = comboCategory.getSelectionModel().getSelectedItem();
+            if (Ui.blank(tfName.getText()) || Ui.blank(tfLocation.getText())) {
+                confirmMessage.setText("Enter a product name and a shelf location.");
+                return;
             }
+            if (skuValue == null || qtyValue == null || qtyValue < 0) {
+                confirmMessage.setText("SKU and quantity need to be whole numbers, like 1004 and 25.");
+                return;
+            }
+            if (supplierChoice == null || categoryChoice == null) {
+                confirmMessage.setText("Choose a category and a supplier.");
+                return;
+            }
+            Product existing = productTable.findBySku(skuValue);
+            if (existing != null) {
+                confirmMessage.setText("SKU " + skuValue + " is already used by " + existing.getName()
+                        + ". Each product needs its own SKU.");
+                return;
+            }
+            // constructor order is (..., supplierId, categoryId)
+            Product product = new Product(0, tfName.getText().trim(), skuValue, qtyValue, tfLocation.getText().trim(),
+                    supplierChoice.getId(), categoryChoice.getId());
+            if (!productTable.createProduct(product)) {
+                confirmMessage.setText("Couldn't add the product. Check your database connection and try again.");
+                return;
+            }
+            tfName.clear();
+            tfSku.clear();
+            tfQty.clear();
+            tfLocation.clear();
+            confirmMessage.setText("Added " + product.getName() + " to inventory.");
+            ProductStatsTab.getInstance().generateChart();
         });
 
         root.add(submitButton, 1, 6);

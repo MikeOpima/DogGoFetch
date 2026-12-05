@@ -71,13 +71,54 @@ public class Database {
         };
         try (Statement st = connection.createStatement()) {
             for (String sql : ddl) {
-                st.execute(sql);
+                st.execute(sql.trim().replaceAll(";$", ""));
             }
+        }
+        ensureUniqueSkus();
+    }
+
+    /**
+     * Databases created before Dec 2026 have no unique rule on Product.Sku. Add it once.
+     * If the data already has duplicate SKUs the rule can't be added; the app keeps working,
+     * the forms still refuse new duplicates, and a message says which SKUs to fix.
+     */
+    private void ensureUniqueSkus() {
+        String dupes = "SELECT " + PRODUCT_COLUMN_SKU + " FROM " + TABLE_PRODUCT
+                + " WHERE " + PRODUCT_COLUMN_SKU + " IS NOT NULL GROUP BY " + PRODUCT_COLUMN_SKU
+                + " HAVING COUNT(*) > 1";
+        try (Statement st = connection.createStatement(); java.sql.ResultSet rs = st.executeQuery(dupes)) {
+            StringBuilder found = new StringBuilder();
+            while (rs.next()) found.append(found.length() == 0 ? "" : ", ").append(rs.getInt(1));
+            if (found.length() > 0) {
+                System.err.println("Duplicate SKUs found (" + found + "). Give each product its own SKU, "
+                        + "then restart to turn on the unique-SKU rule.");
+                return;
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return;
+        }
+        try (Statement st = connection.createStatement()) {
+            st.execute("ALTER TABLE " + TABLE_PRODUCT + " ADD CONSTRAINT " + PRODUCT_SKU_UNIQUE
+                    + " UNIQUE (" + PRODUCT_COLUMN_SKU + ")");
+            System.out.println("Unique-SKU rule added to the Product table.");
+        } catch (SQLException alreadyThere) {
+            // the constraint already exists (new databases get it in CREATE TABLE) - nothing to do
         }
     }
 
     public Connection getConnection() {
         return connection;
+    }
+
+    /** For automated tests: use the given connection (e.g. an in-memory database) and create the tables. */
+    public static synchronized void useConnectionForTests(Connection testConnection) throws SQLException {
+        instance = new Database(testConnection);
+    }
+
+    private Database(Connection existing) throws SQLException {
+        connection = existing;
+        createTables();
     }
 
     /**

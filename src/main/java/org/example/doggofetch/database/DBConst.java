@@ -19,6 +19,8 @@ public class DBConst {
     public static final String PRODUCT_COLUMN_LOCATION = "Location";
     public static final String PRODUCT_COLUMN_SUPPLIER = "Supplier";
     public static final String PRODUCT_COLUMN_CATEGORY = "Category";
+    /** Each SKU can only belong to one product (added Dec 2026). */
+    public static final String PRODUCT_SKU_UNIQUE = "uq_product_sku";
 
     //INVENTORY TABLE
     public static final String TABLE_INVENTORY = "Inventory";
@@ -122,6 +124,7 @@ public class DBConst {
                     "REFERENCES " + TABLE_SUPPLIER + "(" + SUPPLIER_COLUMN_ID +")," +
                     "FOREIGN KEY(" + PRODUCT_COLUMN_CATEGORY +")" +
                     "REFERENCES " + TABLE_CATEGORY + "(" + CATEGORY_COLUMN_ID +")," +
+                    "CONSTRAINT " + PRODUCT_SKU_UNIQUE + " UNIQUE (" + PRODUCT_COLUMN_SKU + ")," +
                     "PRIMARY KEY(" + PRODUCT_COLUMN_ID + "));";
 
 

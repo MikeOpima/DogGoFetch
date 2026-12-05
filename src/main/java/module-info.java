@@ -1,20 +1,12 @@
 module org.example.doggofetch {
     requires javafx.controls;
-    requires javafx.fxml;
-    requires java.sql;
     requires javafx.graphics;
-    requires java.desktop;
     requires javafx.base;
+    requires java.sql;
+    requires java.desktop;
     requires mysql.connector.j;
     requires com.google.protobuf;
 
-
-    opens org.example.doggofetch to javafx.fxml;
+    // JavaFX needs to reach the Application class to start the app
     exports org.example.doggofetch;
-    exports org.example.doggofetch.tabs;
-    opens org.example.doggofetch.tabs to javafx.fxml;
-    exports org.example.doggofetch.tabs.product;
-    opens org.example.doggofetch.tabs.product to javafx.fxml;
-    exports org.example.doggofetch.tabs.supplier;
-    opens org.example.doggofetch.tabs.supplier to javafx.fxml;
 }

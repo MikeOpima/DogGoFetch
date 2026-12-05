@@ -13,6 +13,7 @@ public interface ProductDAO {
     Product getProduct(int id);
     boolean updateProduct(Product product);
     boolean deleteProduct(int id);
-    void createProduct(Product product);
+    boolean createProduct(Product product);
+    Product findBySku(int sku);
     int getProductCount(int categoryId);
 }

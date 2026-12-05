@@ -87,6 +87,12 @@ public class UpdateProductTab extends Tab {
                 status.setText("Choose a category and a supplier.");
                 return;
             }
+            Product sameSku = ProductTable.getInstance().findBySku(sku);
+            if (sameSku != null && sameSku.getId() != p.getId()) {
+                status.setText("SKU " + sku + " is already used by " + sameSku.getName()
+                        + ". Each product needs its own SKU.");
+                return;
+            }
             int id = p.getId();
             p.setName(tfName.getText().trim());
             p.setSku(sku);

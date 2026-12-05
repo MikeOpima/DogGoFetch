@@ -7,7 +7,7 @@ plugins {
 }
 
 group = "org.example"
-version = "1.0-SNAPSHOT"
+version = "1.0.0"
 
 repositories {
     mavenCentral()
@@ -32,23 +32,34 @@ application {
 
 javafx {
     version = "21.0.6"
-    modules = listOf("javafx.controls", "javafx.fxml")
+    modules = listOf("javafx.controls")
 }
 
 dependencies {
     implementation("com.mysql:mysql-connector-j:9.4.0") // database connection point
     testImplementation("org.junit.jupiter:junit-jupiter-api:${junitVersion}")
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:${junitVersion}")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.12.1")
+    testImplementation("com.h2database:h2:2.3.232") // in-memory database for the DAO tests
 }
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    // tests only touch the data layer, so run them on the plain classpath (no JavaFX module setup needed)
+    extensions.configure<org.javamodularity.moduleplugin.extensions.TestModuleOptions> {
+        runOnClasspath = true
+    }
+    testLogging {
+        events("passed", "skipped", "failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
 }
 
 jlink {
-    imageZip.set(layout.buildDirectory.file("/distributions/app-${javafx.platform.classifier}.zip"))
+    imageZip.set(layout.buildDirectory.file("distributions/DogGoFetch-${javafx.platform.classifier}.zip"))
     options.set(listOf("--strip-debug", "--compress", "2", "--no-header-files", "--no-man-pages"))
     launcher {
-        name = "app"
+        name = "DogGoFetch"
+        noConsole = true // no black console window behind the app on Windows
     }
 }
