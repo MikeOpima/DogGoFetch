@@ -1,8 +1,8 @@
 package org.example.doggofetch.pojo;
 
-public class Category extends DatabaseItem{
-
-    private int id;
+public class Category extends DatabaseItem {
+    // id lives in DatabaseItem. A second private id here was never set, so every category
+    // reported id 0 (fixed Dec 2026).
     private String name;
 
     public Category(int id, String name){
@@ -17,14 +17,6 @@ public class Category extends DatabaseItem{
 //    public Category(){
 //
 //    }
-
-    public int getId() {
-        return id;
-    }
-
-    public void setId(int id) {
-        this.id = id;
-    }
 
     public String getName() {
         return name;

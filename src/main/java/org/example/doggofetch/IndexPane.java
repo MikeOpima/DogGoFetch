@@ -36,7 +36,7 @@ import org.example.doggofetch.ui.Branding;
  * a section heading, and the tab pane for the chosen section.
  * katkoe
  * Nov 2026 - Suppliers menu wired; Sign Out returns to the sign-in screen
- * Dec 2026 - modern app bar and section headings
+ * Dec 2026 - modern app bar and section headings; Users area is Admin-only
  */
 public class IndexPane extends BorderPane {
     private static IndexPane instance;
@@ -48,6 +48,8 @@ public class IndexPane extends BorderPane {
     private final TabPane productTabPane = new TabPane();
     private final TabPane supplierTabPane = new TabPane();
     private final TabPane userTabPane = new TabPane();
+    private final Menu usersMenu = new Menu("Users");
+    private boolean admin;
 
     private IndexPane() {
         getStyleClass().add("app-shell");
@@ -72,10 +74,10 @@ public class IndexPane extends BorderPane {
         MenuItem addSupplier = new MenuItem("Add a supplier");
         suppliers.getItems().addAll(allSuppliers, addSupplier);
 
-        Menu users = new Menu("Users");
+        // Users menu is only shown to Admin accounts (see onLogin)
         MenuItem manageUsers = new MenuItem("All users");
         MenuItem addUser = new MenuItem("Add a user");
-        users.getItems().addAll(manageUsers, addUser);
+        usersMenu.getItems().addAll(manageUsers, addUser);
 
         Menu account = new Menu("Account");
         signedInAs.setDisable(true);
@@ -83,7 +85,7 @@ public class IndexPane extends BorderPane {
         MenuItem quit = new MenuItem("Quit " + Branding.APP_NAME);
         account.getItems().addAll(signedInAs, new SeparatorMenuItem(), signOut, quit);
 
-        nav.getMenus().addAll(products, suppliers, users, account);
+        nav.getMenus().addAll(products, suppliers, usersMenu, account);
 
         Region grow = new Region();
         HBox.setHgrow(grow, Priority.ALWAYS);
@@ -128,6 +130,9 @@ public class IndexPane extends BorderPane {
     }
 
     private void show(TabPane pane, Tab tab) {
+        if (pane == userTabPane && !admin) {
+            return; // Staff can't open the user screens
+        }
         if (pane == productTabPane) {
             sectionTitle.setText("Products");
             sectionHint.setText("Everything on your shelves: search stock, add new items and keep counts up to date.");
@@ -154,6 +159,8 @@ public class IndexPane extends BorderPane {
                 ? user.getUserName() : user.getFirstName();
         userChip.setText(who + "  ·  " + user.getUserRole());
         signedInAs.setText("Signed in as " + user.getUserName());
+        admin = user.isAdmin();
+        usersMenu.setVisible(admin);
         show(productTabPane, ViewProductsTab.getInstance());
         ViewProductsTab.getInstance().refreshTable();
     }

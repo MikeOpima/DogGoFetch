@@ -155,6 +155,18 @@ public class UserTable implements UserDAO {
         }
     }
 
+    /** How many accounts have the Admin role (used so the last admin can't be removed or demoted). */
+    public int countAdmins() {
+        String sql = "SELECT COUNT(*) FROM " + TABLE_USER + " WHERE LOWER(" + USER_COLUMN_ROLE + ") = 'admin'";
+        try (PreparedStatement ps = conn().prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getInt(1) : 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return 0;
+        }
+    }
+
     @Override
     public boolean deleteUser(int id) {
         String sql = "DELETE FROM " + TABLE_USER + " WHERE " + USER_COLUMN_ID + " = ?";

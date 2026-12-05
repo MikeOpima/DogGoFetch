@@ -1,7 +1,8 @@
 package org.example.doggofetch.pojo;
 
-public class Product extends DatabaseItem{
-    private int id;
+public class Product extends DatabaseItem {
+    // id lives in DatabaseItem. A second private id here was never set, so every product
+    // reported id 0 and Edit/Remove Product matched no rows (fixed Dec 2026).
     private String name;
     private int sku;
     private int quantity;
@@ -46,14 +47,6 @@ public class Product extends DatabaseItem{
 //        this.supplier = supplier;
 //        this.category = category;
 //    }
-
-    public int getId() {
-        return id;
-    }
-
-    public void setId(int id) {
-        this.id = id;
-    }
 
     public String getName() {
         return name;

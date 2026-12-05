@@ -91,7 +91,7 @@ public class ProductTable implements ProductDAO {
     }
 
     @Override
-    public void updateProduct(Product product) {
+    public boolean updateProduct(Product product) {
         String sql = "UPDATE " + TABLE_PRODUCT + " SET " +
                 PRODUCT_COLUMN_NAME + " = ?, " +
                 PRODUCT_COLUMN_SKU + " = ?, " +
@@ -108,9 +108,10 @@ public class ProductTable implements ProductDAO {
             ps.setInt(5, product.getSupplier());
             ps.setInt(6, product.getCategory());
             ps.setInt(7, product.getId());
-            ps.executeUpdate();
+            return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();
+            return false;
         }
     }
 
