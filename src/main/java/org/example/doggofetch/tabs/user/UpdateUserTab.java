@@ -30,22 +30,23 @@ public class UpdateUserTab extends Tab {
     private final TextField tfLast = new TextField();
     private final PasswordField tfPass = new PasswordField();
     private final ComboBox<String> comboRole = new ComboBox<>(FXCollections.observableArrayList("Staff", "Admin"));
-    private final Text status = new Text("Select a user above to edit them.");
+    private final Text status = new Text("Select a user in the list to edit their details.");
 
     private UpdateUserTab() {
-        this.setText("Update User");
-        tfPass.setPromptText("leave blank to keep");
+        this.setText("All Users");
+        tfPass.setPromptText("Leave blank to keep current");
 
         GridPane form = new GridPane();
         form.setPadding(new Insets(10));
         form.setHgap(10);
         form.setVgap(10);
-        form.add(new Text("Username: "), 0, 0);     form.add(tfUserName, 1, 0);
-        form.add(new Text("First name: "), 0, 1);   form.add(tfFirst, 1, 1);
-        form.add(new Text("Last name: "), 0, 2);    form.add(tfLast, 1, 2);
-        form.add(new Text("New password: "), 2, 0); form.add(tfPass, 3, 0);
-        form.add(new Text("Role: "), 2, 1);         form.add(comboRole, 3, 1);
-        Button save = new Button(" Update User ");
+        form.add(new Text("Username"), 0, 0);     form.add(tfUserName, 1, 0);
+        form.add(new Text("First name"), 0, 1);   form.add(tfFirst, 1, 1);
+        form.add(new Text("Last name"), 0, 2);    form.add(tfLast, 1, 2);
+        form.add(new Text("New password"), 2, 0); form.add(tfPass, 3, 0);
+        form.add(new Text("Role"), 2, 1);         form.add(comboRole, 3, 1);
+        Button save = new Button("Save changes");
+        save.getStyleClass().add("primary");
         form.add(save, 3, 2);
         form.add(status, 1, 3, 3, 1);
 
@@ -56,26 +57,26 @@ public class UpdateUserTab extends Tab {
                 tfLast.setText(u.getLastName());
                 tfPass.clear();
                 comboRole.setValue(u.getUserRole());
-                status.setText("Editing user #" + u.getId());
+                status.setText("Editing " + u.getUserName() + ".");
             }
         });
 
         save.setOnAction(e -> {
             User u = tableView.getSelectionModel().getSelectedItem();
             if (u == null) {
-                status.setText("Select a user first.");
+                status.setText("Select a user in the list first.");
                 return;
             }
             String userName = tfUserName.getText().trim();
             if (userName.isEmpty() || Ui.blank(tfFirst.getText()) || Ui.blank(tfLast.getText())
                     || comboRole.getValue() == null) {
-                status.setText("Username, first name, last name and role are required.");
+                status.setText("Enter a username, first name, last name and role.");
                 return;
             }
             UserTable table = UserTable.getInstance();
             User existing = table.getUserByUserName(userName);
             if (existing != null && existing.getId() != u.getId()) {
-                status.setText("That username is already taken.");
+                status.setText("The username \u201c" + userName + "\u201d is already taken. Try another.");
                 return;
             }
             int id = u.getId();
@@ -88,7 +89,7 @@ public class UpdateUserTab extends Tab {
             }
             table.updateUser(u);
             refreshTable();
-            status.setText("Saved user #" + id + ".");
+            status.setText("Saved changes to " + userName + ".");
         });
 
         BorderPane root = new BorderPane();
@@ -108,7 +109,7 @@ public class UpdateUserTab extends Tab {
         tfLast.clear();
         tfPass.clear();
         comboRole.getSelectionModel().clearSelection();
-        status.setText("Select a user above to edit them.");
+        status.setText("Select a user in the list to edit their details.");
     }
 
     public static UpdateUserTab getInstance() {

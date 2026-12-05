@@ -22,9 +22,9 @@ public class ViewProductsTab extends Tab {
     private final Text summary = new Text("");
 
     private ViewProductsTab() {
-        this.setText("View Products");
+        this.setText("All Products");
 
-        search.setPromptText("Search name, SKU, location, supplier or category");
+        search.setPromptText("Search by name, SKU, location, supplier or category");
         search.setPrefWidth(380);
         search.textProperty().addListener((obs, old, text) -> {
             tableView.setFilter(text);
@@ -35,7 +35,7 @@ public class ViewProductsTab extends Tab {
         Button refresh = new Button("Refresh");
         refresh.setOnAction(e -> refreshTable());
 
-        HBox top = new HBox(10, new Text("Search: "), search, clear, refresh);
+        HBox top = new HBox(10, search, clear, refresh);
         top.setPadding(new Insets(10));
         HBox bottom = new HBox(summary);
         bottom.setPadding(new Insets(10));
@@ -59,8 +59,9 @@ public class ViewProductsTab extends Tab {
             units += p.getQuantity();
             if (p.getQuantity() < ProductStatsTab.LOW_STOCK) low++;
         }
-        summary.setText(tableView.getItems().size() + " product(s) shown  |  " + units + " units in stock  |  "
-                + low + " low on stock (under " + ProductStatsTab.LOW_STOCK + ")");
+        int shown = tableView.getItems().size();
+        summary.setText(shown + (shown == 1 ? " product" : " products") + "  ·  " + units + " units in stock  ·  "
+                + (low == 0 ? "nothing running low" : low + " running low (under " + ProductStatsTab.LOW_STOCK + " units)"));
     }
 
     public void refreshTable() {

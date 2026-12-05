@@ -14,7 +14,7 @@ public class UserTableView extends TableView<User> {
         getColumns().add(Ui.col("Last Name", User::getLastName));
         getColumns().add(Ui.col("Role", User::getUserRole));
         setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        setPlaceholder(new Label("No users yet"));
+        setPlaceholder(new Label("No users yet. Add one in the Add User tab."));
         reload();
     }
 

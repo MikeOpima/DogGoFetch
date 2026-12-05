@@ -24,30 +24,34 @@ public class RemoveSupplierTab extends Tab {
         this.setText("Remove Supplier");
         Text status = new Text("");
         Button refresh = new Button("Refresh");
-        Button remove = new Button("Remove Selected");
+        Button remove = new Button("Remove supplier");
+        remove.getStyleClass().add("danger");
 
         refresh.setOnAction(e -> refreshTable());
         remove.setOnAction(e -> {
             Supplier selected = tableView.getSelectionModel().getSelectedItem();
             if (selected == null) {
-                status.setText("Select a supplier first.");
+                status.setText("Select a supplier in the list first.");
                 return;
             }
             SupplierTable table = SupplierTable.getInstance();
             int products = table.getSupplierProductCount(selected.getId());
             if (products > 0) {
-                status.setText(selected.getName() + " still supplies " + products
-                        + " product(s). Move or remove those products first.");
+                status.setText("Can't remove " + selected.getName() + " yet: " + products
+                        + (products == 1 ? " product still comes" : " products still come")
+                        + " from them. Switch those products to another supplier in Products → Edit Product, then try again.");
                 return;
             }
-            if (!Ui.confirm("Remove " + selected.getName() + "?", "This permanently deletes the supplier.")) {
+            if (!Ui.confirm("Remove " + selected.getName() + "?",
+                    "This deletes " + selected.getName() + " and their contact details. This can't be undone.",
+                    "Remove supplier", "Keep supplier")) {
                 return;
             }
             if (table.deleteSupplier(selected.getId())) {
                 status.setText("Removed " + selected.getName() + ".");
                 refreshTable();
             } else {
-                status.setText("Could not remove " + selected.getName() + ".");
+                status.setText("Couldn't remove " + selected.getName() + ". Check your database connection and try again.");
             }
         });
 

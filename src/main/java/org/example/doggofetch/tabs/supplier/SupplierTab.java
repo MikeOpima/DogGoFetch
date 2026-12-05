@@ -19,7 +19,7 @@ public class SupplierTab extends Tab {
     private final SupplierTableView tableView = new SupplierTableView();
 
     private SupplierTab() {
-        this.setText("View Suppliers");
+        this.setText("All Suppliers");
         Button refresh = new Button("Refresh");
         refresh.setOnAction(e -> refreshTable());
         HBox actions = new HBox(10, refresh);

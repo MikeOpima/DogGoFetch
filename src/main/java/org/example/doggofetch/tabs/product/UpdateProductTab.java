@@ -34,23 +34,24 @@ public class UpdateProductTab extends Tab {
     private final TextField tfLocation = new TextField();
     private final ComboBox<Category> comboCategory = new ComboBox<>();
     private final ComboBox<Supplier> comboSupplier = new ComboBox<>();
-    private final Text status = new Text("Select a product above to edit it.");
+    private final Text status = new Text("Select a product in the list to edit it.");
 
     private UpdateProductTab() {
-        this.setText("Update Product");
+        this.setText("Edit Product");
 
         GridPane form = new GridPane();
         form.setPadding(new Insets(10));
         form.setHgap(10);
         form.setVgap(10);
-        form.add(new Text("Name: "), 0, 0);     form.add(tfName, 1, 0);
-        form.add(new Text("SKU: "), 0, 1);      form.add(tfSku, 1, 1);
-        form.add(new Text("Quantity: "), 0, 2); form.add(tfQty, 1, 2);
-        form.add(new Text("Location: "), 0, 3); form.add(tfLocation, 1, 3);
-        form.add(new Text("Category: "), 2, 0); form.add(comboCategory, 3, 0);
-        form.add(new Text("Supplier: "), 2, 1); form.add(comboSupplier, 3, 1);
+        form.add(new Text("Product name"), 0, 0);     form.add(tfName, 1, 0);
+        form.add(new Text("SKU"), 0, 1);      form.add(tfSku, 1, 1);
+        form.add(new Text("Quantity in stock"), 0, 2); form.add(tfQty, 1, 2);
+        form.add(new Text("Shelf location"), 0, 3); form.add(tfLocation, 1, 3);
+        form.add(new Text("Category"), 2, 0); form.add(comboCategory, 3, 0);
+        form.add(new Text("Supplier"), 2, 1); form.add(comboSupplier, 3, 1);
 
-        Button save = new Button(" Update Product ");
+        Button save = new Button("Save changes");
+        save.getStyleClass().add("primary");
         form.add(save, 3, 3);
         form.add(status, 1, 4, 3, 1);
 
@@ -62,24 +63,24 @@ public class UpdateProductTab extends Tab {
                 tfLocation.setText(p.getLocation());
                 Ui.selectById(comboCategory, p.getCategory());
                 Ui.selectById(comboSupplier, p.getSupplier());
-                status.setText("Editing product #" + p.getId());
+                status.setText("Editing " + p.getName() + ".");
             }
         });
 
         save.setOnAction(e -> {
             Product p = tableView.getSelectionModel().getSelectedItem();
             if (p == null) {
-                status.setText("Select a product first.");
+                status.setText("Select a product in the list first.");
                 return;
             }
             Integer sku = Ui.parseInt(tfSku.getText());
             Integer qty = Ui.parseInt(tfQty.getText());
             if (Ui.blank(tfName.getText()) || Ui.blank(tfLocation.getText())) {
-                status.setText("Name and Location are required.");
+                status.setText("Enter a product name and a shelf location.");
                 return;
             }
             if (sku == null || qty == null || qty < 0) {
-                status.setText("SKU and Quantity must be whole numbers (quantity 0 or more).");
+                status.setText("SKU and quantity need to be whole numbers, and quantity can't be negative.");
                 return;
             }
             if (comboCategory.getValue() == null || comboSupplier.getValue() == null) {
@@ -96,7 +97,7 @@ public class UpdateProductTab extends Tab {
             ProductTable.getInstance().updateProduct(p);
             refreshTable();
             ProductStatsTab.getInstance().generateChart();
-            status.setText("Saved product #" + id + ".");
+            status.setText("Saved changes to " + p.getName() + ".");
         });
 
         BorderPane root = new BorderPane();
@@ -121,7 +122,7 @@ public class UpdateProductTab extends Tab {
         tfLocation.clear();
         comboCategory.getSelectionModel().clearSelection();
         comboSupplier.getSelectionModel().clearSelection();
-        status.setText("Select a product above to edit it.");
+        status.setText("Select a product in the list to edit it.");
     }
 
     public static UpdateProductTab getInstance() {

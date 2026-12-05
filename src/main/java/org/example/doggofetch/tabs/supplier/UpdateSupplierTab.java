@@ -19,23 +19,24 @@ public class UpdateSupplierTab extends Tab {
     private static UpdateSupplierTab instance;
     private final SupplierTableView tableView = new SupplierTableView();
     private final SupplierForm form = new SupplierForm();
-    private final Text status = new Text("Select a supplier above to edit it.");
+    private final Text status = new Text("Select a supplier in the list to edit it.");
 
     private UpdateSupplierTab() {
-        this.setText("Update Supplier");
-        Button save = new Button(" Update Supplier ");
+        this.setText("Edit Supplier");
+        Button save = new Button("Save changes");
+        save.getStyleClass().add("primary");
 
         tableView.getSelectionModel().selectedItemProperty().addListener((obs, old, s) -> {
             if (s != null) {
                 form.fill(s);
-                status.setText("Editing supplier #" + s.getId());
+                status.setText("Editing " + s.getName() + ".");
             }
         });
 
         save.setOnAction(e -> {
             Supplier selected = tableView.getSelectionModel().getSelectedItem();
             if (selected == null) {
-                status.setText("Select a supplier first.");
+                status.setText("Select a supplier in the list first.");
                 return;
             }
             String problem = form.validate();
@@ -43,10 +44,10 @@ public class UpdateSupplierTab extends Tab {
                 status.setText(problem);
                 return;
             }
-            int id = selected.getId();
-            SupplierTable.getInstance().updateSupplier(form.toSupplier(id));
+            Supplier updated = form.toSupplier(selected.getId());
+            SupplierTable.getInstance().updateSupplier(updated);
             refreshTable();
-            status.setText("Saved supplier #" + id + ".");
+            status.setText("Saved changes to " + updated.getName() + ".");
         });
 
         VBox bottom = new VBox(10, form, save, status);
@@ -64,7 +65,7 @@ public class UpdateSupplierTab extends Tab {
     public void refreshTable() {
         tableView.reload();
         form.clear();
-        status.setText("Select a supplier above to edit it.");
+        status.setText("Select a supplier in the list to edit it.");
     }
 
     public static UpdateSupplierTab getInstance() {

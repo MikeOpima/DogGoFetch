@@ -37,13 +37,14 @@ public class AddUserTab extends Tab {
         ComboBox<String> comboRole = new ComboBox<>(FXCollections.observableArrayList("Staff", "Admin"));
         comboRole.getSelectionModel().select(0);
 
-        root.add(new Text("Username: "), 0, 0);   root.add(tfUserName, 1, 0);
-        root.add(new Text("First name: "), 0, 1); root.add(tfFirst, 1, 1);
-        root.add(new Text("Last name: "), 0, 2);  root.add(tfLast, 1, 2);
-        root.add(new Text("Password: "), 0, 3);   root.add(tfPass, 1, 3);
-        root.add(new Text("Role: "), 0, 4);       root.add(comboRole, 1, 4);
+        root.add(new Text("Username"), 0, 0);   root.add(tfUserName, 1, 0);
+        root.add(new Text("First name"), 0, 1); root.add(tfFirst, 1, 1);
+        root.add(new Text("Last name"), 0, 2);  root.add(tfLast, 1, 2);
+        root.add(new Text("Password"), 0, 3);   root.add(tfPass, 1, 3);
+        root.add(new Text("Role"), 0, 4);       root.add(comboRole, 1, 4);
 
-        Button submitButton = new Button(" Add New User ");
+        Button submitButton = new Button("Add user");
+        submitButton.getStyleClass().add("primary");
         Text message = new Text("");
         root.add(submitButton, 1, 6);
         root.add(message, 1, 7);
@@ -52,11 +53,11 @@ public class AddUserTab extends Tab {
             String userName = tfUserName.getText().trim();
             if (userName.isEmpty() || tfFirst.getText().isBlank() || tfLast.getText().isBlank()
                     || tfPass.getText().isEmpty()) {
-                message.setText("All fields are required.");
+                message.setText("Fill in every field to create the account.");
                 return;
             }
             if (userTable.getUserByUserName(userName) != null) {
-                message.setText("That username is already taken.");
+                message.setText("The username \u201c" + userName + "\u201d is already taken. Try another.");
                 return;
             }
             try {
@@ -66,10 +67,10 @@ public class AddUserTab extends Tab {
                 tfFirst.clear();
                 tfLast.clear();
                 tfPass.clear();
-                message.setText("User Added Successfully");
+                message.setText("Added " + userName + ". They can sign in now.");
             } catch (Exception ex) {
                 ex.printStackTrace();
-                message.setText("Could not add user: " + ex.getMessage());
+                message.setText("Couldn't add the user. Check your database connection and try again.");
             }
         });
 

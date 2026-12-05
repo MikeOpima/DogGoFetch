@@ -21,6 +21,7 @@ public class ProductTableView extends TableView<Product> {
     private final Map<Integer, String> categoryNames = new HashMap<>();
     private List<Product> allProducts = new ArrayList<>();
     private String filter = "";
+    private final Label placeholder = new Label();
 
     public ProductTableView() {
         getColumns().add(Ui.col("ID", Product::getId));
@@ -31,7 +32,7 @@ public class ProductTableView extends TableView<Product> {
         getColumns().add(Ui.col("Supplier", this::supplierName));
         getColumns().add(Ui.col("Category", this::categoryName));
         setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        setPlaceholder(new Label("No products found"));
+        setPlaceholder(placeholder);
         reload();
     }
 
@@ -60,6 +61,9 @@ public class ProductTableView extends TableView<Product> {
     }
 
     private void applyFilter() {
+        placeholder.setText(filter.isEmpty()
+                ? "No products yet. Add your first one in the Add Product tab."
+                : "No products match \u201c" + filter + "\u201d. Try a different search.");
         if (filter.isEmpty()) {
             getItems().setAll(allProducts);
             return;
