@@ -19,7 +19,8 @@ public class SupplierForm extends GridPane {
         setHgap(10);
         setVgap(10);
         province.setPromptText("e.g. ON");
-        String[] labels = {"Name: ", "Address: ", "City: ", "Prov/State: ", "Postal Code: ", "Phone: ", "Email: "};
+        email.setPromptText("e.g. orders@supplier.com");
+        String[] labels = {"Company name", "Street address", "City", "Province / state", "Postal / ZIP code", "Phone", "Email"};
         TextField[] fields = {name, address, city, province, postal, phone, email};
         for (int i = 0; i < fields.length; i++) {
             add(new Text(labels[i]), 0, i);
@@ -44,10 +45,10 @@ public class SupplierForm extends GridPane {
     /** Returns an error message, or null when the fields are valid. */
     public String validate() {
         for (TextField f : new TextField[]{name, address, city, province, postal, phone, email}) {
-            if (Ui.blank(f.getText())) return "All supplier fields are required.";
+            if (Ui.blank(f.getText())) return "Fill in every field so you can reach this supplier later.";
         }
-        if (province.getText().trim().length() > 4) return "Prov/State must be a short code, e.g. ON or MI.";
-        if (!email.getText().contains("@")) return "Email doesn't look valid.";
+        if (province.getText().trim().length() > 4) return "Use the short code for province or state, like ON or MI.";
+        if (!email.getText().contains("@")) return "Enter an email address like orders@supplier.com.";
         return null;
     }
 

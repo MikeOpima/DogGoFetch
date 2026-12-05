@@ -17,7 +17,7 @@ public class SupplierTableView extends TableView<Supplier> {
         getColumns().add(Ui.col("Phone", Supplier::getPhone));
         getColumns().add(Ui.col("Email", Supplier::getEmail));
         setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        setPlaceholder(new Label("No suppliers yet"));
+        setPlaceholder(new Label("No suppliers yet. Add your first one in the Add Supplier tab."));
         reload();
     }
 

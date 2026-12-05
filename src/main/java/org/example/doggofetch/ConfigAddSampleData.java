@@ -19,11 +19,14 @@ public final class ConfigAddSampleData {
 
     private ConfigAddSampleData() {}
 
-    /** Seeds categories, suppliers, products and the default admin if the Category table is empty. */
-    public static void seedIfEmpty() {
+    /**
+     * Seeds categories, suppliers, products and the default admin if the Category table is empty.
+     * @return true when sample data was added (i.e. this was a brand-new database)
+     */
+    public static boolean seedIfEmpty() {
         CategoryTable categoryTable = CategoryTable.getInstance();
         if (categoryTable.countCategories() > 0) {
-            return;
+            return false;
         }
 
         // categories
@@ -63,5 +66,6 @@ public final class ConfigAddSampleData {
 
         // default admin (password is hashed by UserTable.createUser)
         UserTable.getInstance().createUser(new User(0, "admin1", "User1", "User1LastName", "can123", "Admin"));
+        return true;
     }
 }

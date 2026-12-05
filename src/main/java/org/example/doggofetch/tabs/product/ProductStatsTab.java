@@ -31,9 +31,9 @@ public class ProductStatsTab extends Tab {
     /** Products with fewer units than this are flagged as low stock. */
     public static final int LOW_STOCK = 10;
 
-    private static final String STOCK_BY_PRODUCT = "Stock quantity by product";
-    private static final String STOCK_BY_CATEGORY = "Stock quantity by category";
-    private static final String PRODUCTS_PER_CATEGORY = "Number of products per category";
+    private static final String STOCK_BY_PRODUCT = "Units in stock, by product";
+    private static final String STOCK_BY_CATEGORY = "Units in stock, by category";
+    private static final String PRODUCTS_PER_CATEGORY = "Number of products, by category";
 
     private static ProductStatsTab instance;
 
@@ -45,7 +45,7 @@ public class ProductStatsTab extends Tab {
     private final Text lowStockNote = new Text("");
 
     private ProductStatsTab() {
-        this.setText("Product Statistics");
+        this.setText("Stock Overview");
 
         barChart.setLegendVisible(false);
         barChart.setAnimated(false);
@@ -56,7 +56,7 @@ public class ProductStatsTab extends Tab {
         Button refresh = new Button("Refresh");
         refresh.setOnAction(e -> generateChart());
 
-        HBox top = new HBox(10, new Text("Show: "), view, refresh);
+        HBox top = new HBox(10, new Text("Show"), view, refresh);
         top.setPadding(new Insets(10));
         HBox bottom = new HBox(lowStockNote);
         bottom.setPadding(new Insets(10));
@@ -117,9 +117,9 @@ public class ProductStatsTab extends Tab {
         }
 
         barChart.getData().setAll(List.of(series));
-        lowStockNote.setText(products.isEmpty() ? "No products yet."
-                : lowStock.isEmpty() ? "No products below " + LOW_STOCK + " units."
-                : "Low stock (under " + LOW_STOCK + " units, red bars): " + String.join(", ", lowStock));
+        lowStockNote.setText(products.isEmpty() ? "No products yet. Add products to see your stock levels here."
+                : lowStock.isEmpty() ? "Everything is stocked. No product is below " + LOW_STOCK + " units."
+                : "Running low (red bars, under " + LOW_STOCK + " units): " + String.join(", ", lowStock));
     }
 
     public static ProductStatsTab getInstance() {

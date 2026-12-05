@@ -18,7 +18,8 @@ public class AddSupplierTab extends Tab {
     private AddSupplierTab() {
         this.setText("Add Supplier");
         SupplierForm form = new SupplierForm();
-        Button add = new Button(" Add New Supplier ");
+        Button add = new Button("Add supplier");
+        add.getStyleClass().add("primary");
         Text status = new Text("");
 
         add.setOnAction(e -> {
@@ -27,9 +28,10 @@ public class AddSupplierTab extends Tab {
                 status.setText(problem);
                 return;
             }
-            SupplierTable.getInstance().createSupplier(form.toSupplier(0));
+            org.example.doggofetch.pojo.Supplier s = form.toSupplier(0);
+            SupplierTable.getInstance().createSupplier(s);
             form.clear();
-            status.setText("Supplier Added Successfully");
+            status.setText("Added " + s.getName() + " to your suppliers.");
         });
 
         VBox root = new VBox(10, form, add, status);

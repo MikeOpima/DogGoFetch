@@ -26,28 +26,31 @@ public class RemoveUserTab extends Tab {
         this.setText("Remove User");
         Text status = new Text("");
         Button refresh = new Button("Refresh");
-        Button remove = new Button("Remove Selected");
+        Button remove = new Button("Remove user");
+        remove.getStyleClass().add("danger");
 
         refresh.setOnAction(e -> refreshTable());
         remove.setOnAction(e -> {
             User selected = tableView.getSelectionModel().getSelectedItem();
             if (selected == null) {
-                status.setText("Select a user first.");
+                status.setText("Select a user in the list first.");
                 return;
             }
             User me = UserCheck.getCurrentUser();
             if (me != null && me.getId() == selected.getId()) {
-                status.setText("You can't remove the account you're signed in with.");
+                status.setText("You can't remove your own account while you're signed in.");
                 return;
             }
-            if (!Ui.confirm("Remove " + selected.getUserName() + "?", "This permanently deletes the user.")) {
+            if (!Ui.confirm("Remove " + selected.getUserName() + "?",
+                    selected.getUserName() + " won't be able to sign in any more. This can't be undone.",
+                    "Remove user", "Keep user")) {
                 return;
             }
             if (UserTable.getInstance().deleteUser(selected.getId())) {
                 status.setText("Removed " + selected.getUserName() + ".");
                 refreshTable();
             } else {
-                status.setText("Could not remove " + selected.getUserName() + " (they may have orders).");
+                status.setText("Couldn't remove " + selected.getUserName() + ". They may still have orders on record.");
             }
         });
 

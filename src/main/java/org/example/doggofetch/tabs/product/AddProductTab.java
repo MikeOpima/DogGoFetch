@@ -41,25 +41,25 @@ public class AddProductTab extends Tab {
         SupplierTable supplierTable = SupplierTable.getInstance();
 
         // product name
-        Text name = new Text("Name: ");
+        Text name = new Text("Product name");
         TextField tfName = new TextField();
         root.add(name,0,0);
         root.add(tfName,1,0);
 
         // product sku
-        Text sku = new Text("SKU: ");
+        Text sku = new Text("SKU");
         TextField tfSku = new TextField();
         root.add(sku,0,1);
         root.add(tfSku,1,1);
 
         // product Qty
-        Text qty = new Text("Quantity: ");
+        Text qty = new Text("Quantity in stock");
         TextField tfQty = new TextField();
         root.add(qty,0,2);
         root.add(tfQty,1,2);
 
         // product location
-        Text location = new Text("Location: ");
+        Text location = new Text("Shelf location");
         TextField tfLocation = new TextField();
         root.add(location,0,3);
         root.add(tfLocation,1,3);
@@ -78,7 +78,9 @@ public class AddProductTab extends Tab {
         root.add(supplier, 0,5);
         root.add(comboSupplier, 1, 5);
 
-        Button submitButton = new Button(" Add New Product ");
+        Button submitButton = new Button("Add product");
+        submitButton.getStyleClass().add("primary");
+        tfLocation.setPromptText("e.g. Aisle 3 - Shelf B");
         int id = 0;
         submitButton.setOnAction( e->{
             try {
@@ -102,13 +104,13 @@ public class AddProductTab extends Tab {
                 tfLocation.clear();
 
 
-                confirmMessage.setText("Product Added Successfully");
+                confirmMessage.setText("Added " + product.getName() + " to inventory.");
                 ProductStatsTab.getInstance().generateChart();
             } catch (NumberFormatException ex) {
-                confirmMessage.setText("SKU and Quantity must be whole numbers.");
+                confirmMessage.setText("SKU and quantity need to be whole numbers, like 1004 and 25.");
             } catch (Exception ex) {
                 ex.printStackTrace();
-                confirmMessage.setText("Could not add product: " + ex.getMessage());
+                confirmMessage.setText("Couldn't add the product. Check that every field is filled in, then try again.");
             }
         });
 

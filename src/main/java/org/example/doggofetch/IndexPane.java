@@ -1,16 +1,20 @@
 package org.example.doggofetch;
 
 import javafx.animation.FadeTransition;
-import javafx.animation.ParallelTransition;
 import javafx.application.Platform;
+import javafx.geometry.Pos;
+import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.text.Text;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.example.doggofetch.pojo.User;
 import org.example.doggofetch.tabs.product.AddProductTab;
@@ -25,111 +29,133 @@ import org.example.doggofetch.tabs.supplier.UpdateSupplierTab;
 import org.example.doggofetch.tabs.user.AddUserTab;
 import org.example.doggofetch.tabs.user.RemoveUserTab;
 import org.example.doggofetch.tabs.user.UpdateUserTab;
+import org.example.doggofetch.ui.Branding;
 
 /**
- * IndexPane - main window after login (header, menu bar, tab panes)
+ * IndexPane - main window after sign-in: app bar (logo, name, navigation, signed-in user),
+ * a section heading, and the tab pane for the chosen section.
  * katkoe
- * Nov 2026 - Suppliers menu wired up; Users pane shows the user tabs (was showing Update Product);
- * Sign Out returns to the login screen instead of closing the app; one shared instance so
- * tabs are never added to two tab panes.
+ * Nov 2026 - Suppliers menu wired; Sign Out returns to the sign-in screen
+ * Dec 2026 - modern app bar and section headings
  */
 public class IndexPane extends BorderPane {
     private static IndexPane instance;
 
+    private final Label userChip = new Label("");
     private final MenuItem signedInAs = new MenuItem("");
+    private final Label sectionTitle = new Label();
+    private final Label sectionHint = new Label();
     private final TabPane productTabPane = new TabPane();
-    private final Text title = new Text("Dog.Go Fetch");
-    private final ImageView logo;
+    private final TabPane supplierTabPane = new TabPane();
+    private final TabPane userTabPane = new TabPane();
 
     private IndexPane() {
-        // menu bar
-        MenuBar mainMenuBar = new MenuBar();
-        mainMenuBar.getStyleClass().add("mainMenuBar");
+        getStyleClass().add("app-shell");
 
-        Menu spacer = new Menu("    ");
+        // ---- app bar ----
+        Label appName = new Label(Branding.APP_NAME);
+        appName.getStyleClass().add("app-title");
+        HBox brand = new HBox(10, Branding.logo(34), appName);
+        brand.setAlignment(Pos.CENTER_LEFT);
+
+        MenuBar nav = new MenuBar();
+        nav.getStyleClass().add("app-nav");
+
         Menu products = new Menu("Products");
-        MenuItem viewProducts = new MenuItem("View Products");
-        products.getItems().add(viewProducts);
+        MenuItem allProducts = new MenuItem("All products");
+        MenuItem addProduct = new MenuItem("Add a product");
+        MenuItem stock = new MenuItem("Stock overview");
+        products.getItems().addAll(allProducts, addProduct, stock);
 
         Menu suppliers = new Menu("Suppliers");
-        MenuItem viewSuppliers = new MenuItem("View Suppliers");
-        suppliers.getItems().add(viewSuppliers);
+        MenuItem allSuppliers = new MenuItem("All suppliers");
+        MenuItem addSupplier = new MenuItem("Add a supplier");
+        suppliers.getItems().addAll(allSuppliers, addSupplier);
 
         Menu users = new Menu("Users");
-        MenuItem viewUsers = new MenuItem("View Users");
-        users.getItems().add(viewUsers);
+        MenuItem manageUsers = new MenuItem("All users");
+        MenuItem addUser = new MenuItem("Add a user");
+        users.getItems().addAll(manageUsers, addUser);
 
         Menu account = new Menu("Account");
         signedInAs.setDisable(true);
-        MenuItem signOut = new MenuItem("Sign Out");
-        MenuItem exit = new MenuItem("Exit");
-        account.getItems().addAll(signedInAs, signOut, exit);
+        MenuItem signOut = new MenuItem("Sign out");
+        MenuItem quit = new MenuItem("Quit " + Branding.APP_NAME);
+        account.getItems().addAll(signedInAs, new SeparatorMenuItem(), signOut, quit);
 
-        mainMenuBar.getMenus().addAll(spacer, products, suppliers, users, account);
+        nav.getMenus().addAll(products, suppliers, users, account);
 
-        // header
-        title.getStyleClass().add("title");
-        logo = new ImageView(new Image(getClass().getResourceAsStream("images/doggofetch_logo.png")));
-        logo.setFitHeight(108);
-        logo.setFitWidth(108);
+        Region grow = new Region();
+        HBox.setHgrow(grow, Priority.ALWAYS);
+        userChip.getStyleClass().add("user-chip");
 
-        BorderPane headerContent = new BorderPane();
-        headerContent.getStyleClass().add("headerContent");
-        headerContent.setCenter(title);
-        headerContent.setLeft(logo);
-        headerContent.setBottom(mainMenuBar);
+        HBox appBar = new HBox(24, brand, nav, grow, userChip);
+        appBar.getStyleClass().add("app-bar");
+        appBar.setAlignment(Pos.CENTER_LEFT);
 
-        // tab panes
-        productTabPane.getStyleClass().add("itemTabPane");
-        productTabPane.getTabs().addAll(ViewProductsTab.getInstance(), AddProductTab.getInstance(), RemoveProductTab.getInstance(),
-                UpdateProductTab.getInstance(), ProductStatsTab.getInstance());
-        productTabPane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        // ---- section heading ----
+        sectionTitle.getStyleClass().add("section-title");
+        sectionHint.getStyleClass().add("section-hint");
+        VBox heading = new VBox(2, sectionTitle, sectionHint);
+        heading.getStyleClass().add("section-heading");
 
-        TabPane supplierTabPane = new TabPane();
-        supplierTabPane.getStyleClass().add("itemTabPane");
-        supplierTabPane.getTabs().addAll(SupplierTab.getInstance(), AddSupplierTab.getInstance(),
+        setTop(new VBox(appBar, heading));
+
+        // ---- tab panes ----
+        setup(productTabPane, ViewProductsTab.getInstance(), AddProductTab.getInstance(),
+                UpdateProductTab.getInstance(), RemoveProductTab.getInstance(), ProductStatsTab.getInstance());
+        setup(supplierTabPane, SupplierTab.getInstance(), AddSupplierTab.getInstance(),
                 UpdateSupplierTab.getInstance(), RemoveSupplierTab.getInstance());
-        supplierTabPane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        setup(userTabPane, UpdateUserTab.getInstance(), AddUserTab.getInstance(), RemoveUserTab.getInstance());
 
-        TabPane userTabPane = new TabPane();
-        userTabPane.getStyleClass().add("itemTabPane");
-        userTabPane.getTabs().addAll(AddUserTab.getInstance(), UpdateUserTab.getInstance(),
-                RemoveUserTab.getInstance());
-        userTabPane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
-
-        this.setTop(headerContent);
-        this.setCenter(productTabPane);
-
-        viewProducts.setOnAction(e -> {
-            this.setCenter(productTabPane);
-            productTabPane.getSelectionModel().select(ViewProductsTab.getInstance());
-            ViewProductsTab.getInstance().refreshTable();
-        });
-        viewSuppliers.setOnAction(e -> {
-            this.setCenter(supplierTabPane);
-            SupplierTab.getInstance().refreshTable();
-        });
-        viewUsers.setOnAction(e -> this.setCenter(userTabPane));
+        allProducts.setOnAction(e -> show(productTabPane, ViewProductsTab.getInstance()));
+        addProduct.setOnAction(e -> show(productTabPane, AddProductTab.getInstance()));
+        stock.setOnAction(e -> show(productTabPane, ProductStatsTab.getInstance()));
+        allSuppliers.setOnAction(e -> show(supplierTabPane, SupplierTab.getInstance()));
+        addSupplier.setOnAction(e -> show(supplierTabPane, AddSupplierTab.getInstance()));
+        manageUsers.setOnAction(e -> show(userTabPane, UpdateUserTab.getInstance()));
+        addUser.setOnAction(e -> show(userTabPane, AddUserTab.getInstance()));
         signOut.setOnAction(e -> UserCheck.signOut());
-        exit.setOnAction(e -> Platform.exit());
+        quit.setOnAction(e -> Platform.exit());
+
+        show(productTabPane, ViewProductsTab.getInstance());
     }
 
-    /** Called by UserCheck after a successful login. */
+    private static void setup(TabPane pane, Tab... tabs) {
+        pane.getStyleClass().add("section-tabs");
+        pane.getTabs().addAll(tabs);
+        pane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+    }
+
+    private void show(TabPane pane, Tab tab) {
+        if (pane == productTabPane) {
+            sectionTitle.setText("Products");
+            sectionHint.setText("Everything on your shelves: search stock, add new items and keep counts up to date.");
+        } else if (pane == supplierTabPane) {
+            sectionTitle.setText("Suppliers");
+            sectionHint.setText("The companies you buy from and how to reach them.");
+        } else {
+            sectionTitle.setText("Users");
+            sectionHint.setText("Who can sign in to DogGoFetch, and what role they have.");
+        }
+        if (getCenter() != pane) {
+            setCenter(pane);
+            FadeTransition fade = new FadeTransition(Duration.millis(180), pane);
+            fade.setFromValue(0.4);
+            fade.setToValue(1);
+            fade.play();
+        }
+        pane.getSelectionModel().select(tab);
+    }
+
+    /** Called by UserCheck after a successful sign-in. */
     public void onLogin(User user) {
-        signedInAs.setText("Signed in as " + user.getUserName() + " (" + user.getUserRole() + ")");
-        this.setCenter(productTabPane);
-        productTabPane.getSelectionModel().select(0);
-        playIntro();
-    }
-
-    private void playIntro() {
-        FadeTransition titleFade = new FadeTransition(Duration.seconds(3), title);
-        titleFade.setFromValue(0);
-        titleFade.setToValue(1);
-        FadeTransition logoFade = new FadeTransition(Duration.seconds(3.5), logo);
-        logoFade.setFromValue(0);
-        logoFade.setToValue(1);
-        new ParallelTransition(titleFade, logoFade).play();
+        String who = user.getFirstName() == null || user.getFirstName().isBlank()
+                ? user.getUserName() : user.getFirstName();
+        userChip.setText(who + "  ·  " + user.getUserRole());
+        signedInAs.setText("Signed in as " + user.getUserName());
+        show(productTabPane, ViewProductsTab.getInstance());
+        ViewProductsTab.getInstance().refreshTable();
     }
 
     public static IndexPane getInstance() {

@@ -24,17 +24,20 @@ public class RemoveProductTab extends Tab {
 
         Text status = new Text("");
         Button refresh = new Button("Refresh");
-        Button remove = new Button("Remove Selected");
+        Button remove = new Button("Remove product");
+        remove.getStyleClass().add("danger");
 
         refresh.setOnAction(e -> refreshTable());
         remove.setOnAction(e -> {
             Product selected = tableView.getSelectionModel().getSelectedItem();
             if (selected == null) {
-                status.setText("Select a product first.");
+                status.setText("Select a product in the list first.");
                 return;
             }
-            if (!Ui.confirm("Remove " + selected.getName() + "?", "This permanently deletes the product (SKU "
-                    + selected.getSku() + ").")) {
+            if (!Ui.confirm("Remove " + selected.getName() + "?",
+                    "This deletes " + selected.getName() + " (SKU " + selected.getSku() + ", "
+                            + selected.getQuantity() + " in stock) from inventory. This can't be undone.",
+                    "Remove product", "Keep product")) {
                 return;
             }
             if (ProductTable.getInstance().deleteProduct(selected.getId())) {
@@ -42,7 +45,7 @@ public class RemoveProductTab extends Tab {
                 refreshTable();
                 ProductStatsTab.getInstance().generateChart();
             } else {
-                status.setText("Could not remove " + selected.getName() + ".");
+                status.setText("Couldn't remove " + selected.getName() + ". Check your database connection and try again.");
             }
         });
 

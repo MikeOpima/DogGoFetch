@@ -2,9 +2,12 @@ package org.example.doggofetch.ui;
 
 import javafx.beans.property.SimpleStringProperty;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.TableColumn;
+import javafx.stage.Stage;
 import org.example.doggofetch.pojo.DatabaseItem;
 
 import java.util.function.Function;
@@ -25,19 +28,43 @@ public final class Ui {
         return c;
     }
 
-    /** Yes/No dialog; returns true only when the user clicks Yes. */
-    public static boolean confirm(String header, String content) {
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, content, ButtonType.YES, ButtonType.NO);
-        alert.setTitle("Please confirm");
+    /**
+     * Confirmation dialog whose buttons name the action, e.g. "Remove product" / "Keep product".
+     * Returns true only when the user picks the action.
+     */
+    public static boolean confirm(String header, String content, String actionLabel, String cancelLabel) {
+        ButtonType action = new ButtonType(actionLabel, ButtonBar.ButtonData.OK_DONE);
+        ButtonType cancel = new ButtonType(cancelLabel, ButtonBar.ButtonData.CANCEL_CLOSE);
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, content, action, cancel);
+        alert.setTitle(header);
         alert.setHeaderText(header);
-        return alert.showAndWait().filter(b -> b == ButtonType.YES).isPresent();
+        alert.setGraphic(null);
+        style(alert);
+        Button actionButton = (Button) alert.getDialogPane().lookupButton(action);
+        actionButton.getStyleClass().add("danger");
+        actionButton.setDefaultButton(false);
+        ((Button) alert.getDialogPane().lookupButton(cancel)).setDefaultButton(true); // Enter = safe choice
+        return alert.showAndWait().filter(b -> b == action).isPresent();
     }
 
-    public static void error(String content) {
+    public static void error(String header, String content) {
         Alert alert = new Alert(Alert.AlertType.ERROR, content, ButtonType.OK);
-        alert.setTitle("Error");
-        alert.setHeaderText(null);
+        alert.setTitle(header);
+        alert.setHeaderText(header);
+        alert.setGraphic(null);
+        style(alert);
         alert.showAndWait();
+    }
+
+    /** Dialogs open in their own window, so give them the app stylesheet and icon too. */
+    private static void style(Alert alert) {
+        var css = Ui.class.getResource("/org/example/doggofetch/css/main.css");
+        if (css != null) alert.getDialogPane().getStylesheets().add(css.toExternalForm());
+        alert.getDialogPane().getStyleClass().add("app-dialog");
+        if (alert.getDialogPane().getScene() != null
+                && alert.getDialogPane().getScene().getWindow() instanceof Stage stage) {
+            Branding.applyIcons(stage);
+        }
     }
 
     /** Parses a whole number, or returns null when the text isn't one. */
