@@ -1,23 +1,16 @@
 package org.example.doggofetch;
 
 import javafx.application.Application;
-import javafx.geometry.Pos;
-import javafx.scene.Scene;
-import javafx.scene.control.Button;
-import javafx.scene.control.TextArea;
-import javafx.scene.control.TextField;
-import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.HBox;
 
-import java.io.*;
-import java.util.Scanner;
-
+/**
+ * Launcher
+ * Entry point that does NOT extend Application. Starting a JavaFX Application subclass directly
+ * from the classpath fails with "JavaFX runtime components are missing"; starting it from a
+ * plain class works in IntelliJ, from a runnable jar, and from Gradle.
+ * Nov 2026
+ */
 public class Launcher {
-    public static void main(String[] args) throws IOException {
-
-        // add in check for config.txt file for application
-        File configFile = new File("config.txt");
-
-
+    public static void main(String[] args) {
+        Application.launch(HelloApplication.class, args);
     }
 }

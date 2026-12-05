@@ -1,0 +1,294 @@
+/* main.css — DogGoFetch "modern warehouse" theme
+   Original styles: katkoe, March 2026. Redesign: Dec 2026.
+   Fonts: Barlow + Barlow Condensed (bundled, SIL Open Font License), loaded in Branding.loadFonts().
+   Palette
+     ink        #0B1220   app bar, sign-in cards
+     slate-800  #1E293B   headings
+     slate-600  #475569   secondary text
+     slate-200  #E2E8F0   borders
+     canvas     #F3F5F9   content background
+     amber      #F59E0B   primary accent (safety yellow)
+     red        #DC2626   destructive / errors                                  */
+
+.root {
+    -fx-font-family: "Barlow";
+    -fx-font-size: 14px;
+    -fx-base: #EEF1F6;
+    -fx-background: #F3F5F9;
+    -fx-accent: #F59E0B;
+    -fx-focus-color: #F59E0B;
+    -fx-faint-focus-color: #F59E0B22;
+    -fx-selection-bar: #FDE7B0;
+    -fx-selection-bar-non-focused: #FEF3C7;
+    -fx-selection-bar-text: #111827;
+    -fx-text-base-color: #1E293B;
+}
+
+Text { -fx-fill: #1E293B; }
+
+/* ---------------- buttons ---------------- */
+.button {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 8 16;
+    -fx-font-family: "Barlow SemiBold";
+    -fx-text-fill: #1E293B;
+    -fx-cursor: hand;
+}
+.button:hover   { -fx-background-color: #F8FAFC; -fx-border-color: #94A3B8; }
+.button:pressed { -fx-background-color: #EEF2F7; }
+.button:focused { -fx-border-color: #F59E0B; }
+.button:disabled { -fx-opacity: 0.55; }
+
+.button.primary {
+    -fx-background-color: #F59E0B;
+    -fx-border-color: #F59E0B;
+    -fx-text-fill: #111827;
+}
+.button.primary:hover   { -fx-background-color: #FBBF24; -fx-border-color: #FBBF24; }
+.button.primary:pressed { -fx-background-color: #D97706; -fx-border-color: #D97706; }
+
+.button.danger {
+    -fx-background-color: #DC2626;
+    -fx-border-color: #DC2626;
+    -fx-text-fill: #FFFFFF;
+}
+.button.danger:hover { -fx-background-color: #EF4444; -fx-border-color: #EF4444; }
+
+/* ---------------- inputs ---------------- */
+.text-field, .password-field, .combo-box {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 6 10;
+    -fx-prompt-text-fill: #94A3B8;
+}
+.combo-box { -fx-padding: 2 4; }
+.text-field:focused, .password-field:focused, .combo-box:focused, .combo-box:showing {
+    -fx-border-color: #F59E0B;
+    -fx-border-width: 1.5;
+}
+.combo-box .list-cell { -fx-text-fill: #1E293B; -fx-padding: 4 6; }
+.combo-box-popup .list-view { -fx-background-radius: 8; -fx-border-radius: 8; -fx-border-color: #E2E8F0; }
+.combo-box-popup .list-cell:filled:hover { -fx-background-color: #FEF3C7; }
+
+/* =========================================================
+   Sign-in + database setup (dark glass card over the animated warehouse)
+   ========================================================= */
+.auth-screen { -fx-background-color: #0B1220; }
+
+.auth-card {
+    -fx-background-color: rgba(11, 18, 32, 0.86);
+    -fx-background-radius: 18;
+    -fx-border-color: rgba(255, 255, 255, 0.10);
+    -fx-border-radius: 18;
+    -fx-padding: 32 34 30 34;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.55), 40, 0.15, 0, 12);
+}
+.auth-brand {
+    -fx-font-family: "Barlow Condensed";
+    -fx-font-weight: bold;
+    -fx-font-size: 26px;
+    -fx-text-fill: #FFFFFF;
+}
+.auth-tagline {
+    -fx-font-family: "Barlow Medium";
+    -fx-font-size: 12px;
+    -fx-text-fill: #FBBF24;
+}
+.auth-title {
+    -fx-font-family: "Barlow Condensed SemiBold";
+    -fx-font-size: 30px;
+    -fx-text-fill: #FFFFFF;
+}
+.auth-subtitle { -fx-font-size: 15px; -fx-text-fill: #A7B4C8; }
+.auth-label {
+    -fx-font-family: "Barlow SemiBold";
+    -fx-font-size: 13px;
+    -fx-text-fill: #CBD5E1;
+    -fx-padding: 6 0 0 0;
+}
+.auth-card .text-field, .auth-card .password-field {
+    -fx-background-color: #111B2E;
+    -fx-border-color: #2A3850;
+    -fx-text-fill: #F1F5F9;
+    -fx-prompt-text-fill: #5B6B85;
+    -fx-padding: 10 12;
+    -fx-font-size: 15px;
+}
+.auth-card .text-field:focused, .auth-card .password-field:focused { -fx-border-color: #F59E0B; }
+.auth-card .button { -fx-padding: 11 16; -fx-font-size: 15px; }
+.auth-card .button.secondary {
+    -fx-background-color: transparent;
+    -fx-border-color: #3B4A63;
+    -fx-text-fill: #E2E8F0;
+}
+.auth-card .button.secondary:hover { -fx-background-color: rgba(255, 255, 255, 0.06); }
+.auth-card .progress-indicator { -fx-progress-color: #F59E0B; }
+
+.auth-status { -fx-font-size: 13.5px; -fx-padding: 4 0 0 0; }
+.auth-status.info    { -fx-text-fill: #A7B4C8; }
+.auth-status.error   { -fx-text-fill: #FCA5A5; }
+.auth-status.success { -fx-text-fill: #86EFAC; }
+
+/* =========================================================
+   Main window
+   ========================================================= */
+.app-shell { -fx-background-color: #F3F5F9; }
+
+.app-bar {
+    -fx-background-color: #0B1220;
+    -fx-padding: 10 22;
+    -fx-border-color: transparent transparent #F59E0B transparent;
+    -fx-border-width: 0 0 3 0;
+}
+.app-title {
+    -fx-font-family: "Barlow Condensed";
+    -fx-font-weight: bold;
+    -fx-font-size: 26px;
+    -fx-text-fill: #FFFFFF;
+}
+.user-chip {
+    -fx-background-color: #1E293B;
+    -fx-background-radius: 999;
+    -fx-padding: 6 14;
+    -fx-text-fill: #E2E8F0;
+    -fx-font-family: "Barlow Medium";
+}
+
+/* navigation menus inside the app bar */
+.app-nav { -fx-background-color: transparent; -fx-padding: 0; }
+.app-nav > .container > .menu-button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 8;
+    -fx-padding: 6 12;
+}
+.app-nav > .container > .menu-button > .label {
+    -fx-text-fill: #CBD5E1;
+    -fx-font-family: "Barlow SemiBold";
+    -fx-font-size: 15px;
+}
+.app-nav > .container > .menu-button:hover,
+.app-nav > .container > .menu-button:showing { -fx-background-color: #1E293B; }
+.app-nav > .container > .menu-button:hover > .label,
+.app-nav > .container > .menu-button:showing > .label { -fx-text-fill: #FBBF24; }
+
+.context-menu {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 10;
+    -fx-border-color: #E2E8F0;
+    -fx-border-radius: 10;
+    -fx-padding: 6;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.18), 18, 0, 0, 6);
+}
+.context-menu .menu-item { -fx-background-radius: 6; -fx-padding: 7 14; }
+.context-menu .menu-item .label { -fx-text-fill: #1E293B; -fx-font-size: 14px; }
+.context-menu .menu-item:focused { -fx-background-color: #FEF3C7; }
+.context-menu .menu-item:disabled .label { -fx-text-fill: #64748B; -fx-opacity: 1; }
+
+/* section heading under the app bar */
+.section-heading { -fx-padding: 18 24 6 24; }
+.section-title {
+    -fx-font-family: "Barlow Condensed";
+    -fx-font-weight: bold;
+    -fx-font-size: 30px;
+    -fx-text-fill: #0F172A;
+}
+.section-hint { -fx-text-fill: #64748B; -fx-font-size: 14px; }
+
+/* tabs: underline style */
+.section-tabs { -fx-padding: 0 12 12 12; }
+.section-tabs > .tab-header-area { -fx-padding: 4 12 0 12; }
+.section-tabs > .tab-header-area > .tab-header-background {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent transparent #E2E8F0 transparent;
+    -fx-border-width: 0 0 1 0;
+}
+.section-tabs > .tab-header-area > .headers-region > .tab {
+    -fx-background-color: transparent;
+    -fx-padding: 6 14 8 14;
+    -fx-border-color: transparent;
+    -fx-border-width: 0 0 3 0;
+}
+.section-tabs > .tab-header-area > .headers-region > .tab .tab-label {
+    -fx-text-fill: #64748B;
+    -fx-font-family: "Barlow SemiBold";
+    -fx-font-size: 15px;
+}
+.section-tabs > .tab-header-area > .headers-region > .tab:hover .tab-label { -fx-text-fill: #0F172A; }
+.section-tabs > .tab-header-area > .headers-region > .tab:selected {
+    -fx-border-color: transparent transparent #F59E0B transparent;
+}
+.section-tabs > .tab-header-area > .headers-region > .tab:selected .tab-label { -fx-text-fill: #0F172A; }
+.section-tabs > .tab-header-area > .headers-region > .tab:selected .focus-indicator { -fx-border-color: transparent; }
+.section-tabs > .tab-content-area {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 0 0 12 12;
+    -fx-border-color: #E2E8F0;
+    -fx-border-width: 0 1 1 1;
+    -fx-border-radius: 0 0 12 12;
+    -fx-padding: 16;
+}
+
+/* tables */
+.table-view {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #E2E8F0;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-padding: 0;
+}
+.table-view .column-header-background {
+    -fx-background-color: #F8FAFC;
+    -fx-background-radius: 10 10 0 0;
+}
+.table-view .column-header {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent transparent #E2E8F0 transparent;
+    -fx-padding: 8 6;
+}
+.table-view .column-header .label {
+    -fx-text-fill: #475569;
+    -fx-font-family: "Barlow SemiBold";
+    -fx-font-size: 12.5px;
+    -fx-alignment: CENTER_LEFT;
+}
+.table-row-cell {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: transparent transparent #F1F5F9 transparent;
+    -fx-cell-size: 36px;
+}
+.table-row-cell:odd { -fx-background-color: #FBFCFE; }
+.table-row-cell:hover { -fx-background-color: #FFFBEB; }
+.table-row-cell:selected { -fx-background-color: #FDE7B0; }
+.table-row-cell .table-cell { -fx-text-fill: #1E293B; -fx-padding: 0 10; }
+.table-view .placeholder .label { -fx-text-fill: #64748B; -fx-font-size: 15px; }
+
+/* charts */
+.chart-title { -fx-font-family: "Barlow Condensed SemiBold"; -fx-font-size: 22px; -fx-text-fill: #0F172A; }
+.axis-label  { -fx-font-family: "Barlow SemiBold"; -fx-text-fill: #475569; }
+.axis        { -fx-tick-label-fill: #475569; }
+.chart-plot-background { -fx-background-color: #FFFFFF; }
+.chart-vertical-grid-lines { -fx-stroke: transparent; }
+.chart-horizontal-grid-lines { -fx-stroke: #EEF2F7; }
+.default-color0.chart-bar { -fx-bar-fill: #2563EB; -fx-background-radius: 4 4 0 0; }
+
+/* scroll bars */
+.scroll-bar { -fx-background-color: transparent; }
+.scroll-bar .thumb { -fx-background-color: #CBD5E1; -fx-background-radius: 6; }
+.scroll-bar .increment-button, .scroll-bar .decrement-button { -fx-padding: 0; }
+.scroll-bar .increment-arrow, .scroll-bar .decrement-arrow { -fx-shape: " "; -fx-padding: 0; }
+
+/* dialogs */
+.dialog-pane { -fx-background-color: #FFFFFF; -fx-padding: 4; }
+.dialog-pane .header-panel { -fx-background-color: #FFFFFF; -fx-padding: 18 20 4 20; }
+.dialog-pane .header-panel .label {
+    -fx-font-family: "Barlow Condensed SemiBold";
+    -fx-font-size: 22px;
+    -fx-text-fill: #0F172A;
+}
+.dialog-pane > .content.label { -fx-padding: 4 20 14 20; -fx-text-fill: #475569; -fx-font-size: 14.5px; }
+.dialog-pane .header-panel .graphic-container { -fx-padding: 0; }
