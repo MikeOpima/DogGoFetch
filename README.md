@@ -154,7 +154,7 @@ cd DogGoFetch
 
    | Username | Password |
    |---|---|
-   | `admin1` | `can123` |
+   | `admin1` | `******` |
 
 5. **Change that password right away** under *Users → All Users*.
 
