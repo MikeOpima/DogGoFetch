@@ -72,7 +72,7 @@ public class ProductTable implements ProductDAO {
     }
 
     @Override
-    public void createProduct(Product product) {
+    public boolean createProduct(Product product) {
         String sql = "INSERT INTO " + TABLE_PRODUCT + " (" +
                 PRODUCT_COLUMN_NAME + ", " + PRODUCT_COLUMN_SKU + ", " + PRODUCT_COLUMN_QUANTITY + ", " +
                 PRODUCT_COLUMN_LOCATION + ", " + PRODUCT_COLUMN_SUPPLIER + ", " + PRODUCT_COLUMN_CATEGORY +
@@ -84,9 +84,10 @@ public class ProductTable implements ProductDAO {
             ps.setString(4, product.getLocation());
             ps.setInt(5, product.getSupplier());
             ps.setInt(6, product.getCategory());
-            ps.executeUpdate();
+            return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();
+            return false; // e.g. the SKU is already used
         }
     }
 
@@ -127,7 +128,22 @@ public class ProductTable implements ProductDAO {
         }
     }
 
-    /** Number of products in a category (used by the pie chart). */
+    /** The product with this SKU, or null if no product uses it. */
+    @Override
+    public Product findBySku(int sku) {
+        String sql = "SELECT * FROM " + TABLE_PRODUCT + " WHERE " + PRODUCT_COLUMN_SKU + " = ?";
+        try (PreparedStatement ps = conn().prepareStatement(sql)) {
+            ps.setInt(1, sku);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return map(rs);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
+    /** Number of products in a category (used by the stock charts). */
     @Override
     public int getProductCount(int categoryId) {
         String sql = "SELECT COUNT(*) FROM " + TABLE_PRODUCT + " WHERE " + PRODUCT_COLUMN_CATEGORY + " = ?";
