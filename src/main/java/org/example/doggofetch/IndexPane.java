@@ -38,6 +38,9 @@ public class IndexPane extends BorderPane {
 
     private final MenuItem signedInAs = new MenuItem("");
     private final TabPane productTabPane = new TabPane();
+    private final TabPane userTabPane = new TabPane();
+    private final Menu usersMenu = new Menu("Users");
+    private boolean admin;
     private final Text title = new Text("Dog.Go Fetch");
     private final ImageView logo;
 
@@ -55,9 +58,9 @@ public class IndexPane extends BorderPane {
         MenuItem viewSuppliers = new MenuItem("View Suppliers");
         suppliers.getItems().add(viewSuppliers);
 
-        Menu users = new Menu("Users");
+        // Users menu: only shown to Admin accounts (see onLogin)
         MenuItem viewUsers = new MenuItem("View Users");
-        users.getItems().add(viewUsers);
+        usersMenu.getItems().add(viewUsers);
 
         Menu account = new Menu("Account");
         signedInAs.setDisable(true);
@@ -65,7 +68,7 @@ public class IndexPane extends BorderPane {
         MenuItem exit = new MenuItem("Exit");
         account.getItems().addAll(signedInAs, signOut, exit);
 
-        mainMenuBar.getMenus().addAll(spacer, products, suppliers, users, account);
+        mainMenuBar.getMenus().addAll(spacer, products, suppliers, usersMenu, account);
 
         // header
         title.getStyleClass().add("title");
@@ -91,7 +94,6 @@ public class IndexPane extends BorderPane {
                 UpdateSupplierTab.getInstance(), RemoveSupplierTab.getInstance());
         supplierTabPane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
 
-        TabPane userTabPane = new TabPane();
         userTabPane.getStyleClass().add("itemTabPane");
         userTabPane.getTabs().addAll(AddUserTab.getInstance(), UpdateUserTab.getInstance(),
                 RemoveUserTab.getInstance());
@@ -109,7 +111,9 @@ public class IndexPane extends BorderPane {
             this.setCenter(supplierTabPane);
             SupplierTab.getInstance().refreshTable();
         });
-        viewUsers.setOnAction(e -> this.setCenter(userTabPane));
+        viewUsers.setOnAction(e -> {
+            if (admin) this.setCenter(userTabPane); // Staff never reach the user screens
+        });
         signOut.setOnAction(e -> UserCheck.signOut());
         exit.setOnAction(e -> Platform.exit());
     }
@@ -117,6 +121,8 @@ public class IndexPane extends BorderPane {
     /** Called by UserCheck after a successful login. */
     public void onLogin(User user) {
         signedInAs.setText("Signed in as " + user.getUserName() + " (" + user.getUserRole() + ")");
+        admin = user.isAdmin();
+        usersMenu.setVisible(admin);
         this.setCenter(productTabPane);
         productTabPane.getSelectionModel().select(0);
         playIntro();

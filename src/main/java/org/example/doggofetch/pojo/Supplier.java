@@ -7,7 +7,7 @@
 package org.example.doggofetch.pojo;
 
 public class Supplier extends DatabaseItem {
-    private int id;
+    // id lives in DatabaseItem (duplicate field removed Dec 2026)
     private String name;
     private String address;
     private String city;
@@ -17,8 +17,7 @@ public class Supplier extends DatabaseItem {
     private String email;
 
     public Supplier(int id, String name, String address, String city, String province, String postalcode, String phone, String email) {
-        super (id);
-        this.id = id;
+        super(id);
         this.name = name;
         this.address = address;
         this.city = city;
@@ -34,14 +33,6 @@ public class Supplier extends DatabaseItem {
 //
 //    public Supplier(String supplier) {
 //    }
-
-    public int getId() {
-        return id;
-    }
-
-    public void setId(int id) {
-        this.id = id;
-    }
 
     public String getName() {
         return name;

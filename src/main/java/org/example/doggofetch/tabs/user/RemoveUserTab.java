@@ -40,6 +40,10 @@ public class RemoveUserTab extends Tab {
                 status.setText("You can't remove the account you're signed in with.");
                 return;
             }
+            if (selected.isAdmin() && UserTable.getInstance().countAdmins() <= 1) {
+                status.setText(selected.getUserName() + " is the only Admin. Make someone else an Admin first.");
+                return;
+            }
             if (!Ui.confirm("Remove " + selected.getUserName() + "?", "This permanently deletes the user.")) {
                 return;
             }

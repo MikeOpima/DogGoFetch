@@ -93,7 +93,10 @@ public class UpdateProductTab extends Tab {
             p.setLocation(tfLocation.getText().trim());
             p.setCategory(comboCategory.getValue().getId());
             p.setSupplier(comboSupplier.getValue().getId());
-            ProductTable.getInstance().updateProduct(p);
+            if (!ProductTable.getInstance().updateProduct(p)) {
+                status.setText("Couldn't save product #" + id + ". It may have been removed. Refresh and try again.");
+                return;
+            }
             refreshTable();
             ProductStatsTab.getInstance().generateChart();
             status.setText("Saved product #" + id + ".");
